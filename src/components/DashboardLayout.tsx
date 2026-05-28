@@ -1,16 +1,17 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppStore } from "@/lib/store";
-import { ShoppingCart, FileText, Settings, Package, LogOut, Utensils } from "lucide-react";
+import { ShoppingCart, FileText, Settings, Package, LogOut, Utensils, Menu, X } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const user = useAppStore((state) => state.user);
-  const logout = useAppStore((state) => state.logout);
-  const warungConfig = useAppStore((state) => state.warungConfig);
+  const user = useAppStore((s) => s.user);
+  const logout = useAppStore((s) => s.logout);
+  const warungConfig = useAppStore((s) => s.warungConfig);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const navItems = [
     { label: "Point of Sales", href: "/", icon: ShoppingCart },
@@ -19,70 +20,78 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     { label: "Pengaturan", href: "/settings", icon: Settings },
   ];
 
-  return (
-    <div className="min-h-screen bg-slate-50 flex overflow-hidden font-sans">
-      {/* Sidebar */}
-      <aside className="w-64 bg-white border-r border-slate-100 flex-col hidden md:flex shrink-0">
-        <div className="h-20 flex items-center px-6 border-b border-slate-50">
-          {warungConfig?.logo ? (
-            <img
-              src={warungConfig.logo}
-              alt={warungConfig.name || "Logo"}
-              className="h-10 w-10 object-contain rounded-xl mr-3 border border-slate-100"
-            />
-          ) : (
-            <div className="w-8 h-8 bg-emerald-500 rounded-xl flex items-center justify-center text-white mr-3 shadow-md shadow-emerald-500/20">
-              <Utensils className="w-4 h-4" />
-            </div>
-          )}
-          <span className="font-black text-xl text-slate-800 tracking-tight truncate">
-            {warungConfig?.name ? (
-              <span>{warungConfig.name.split(" ")[0]} <span className="text-emerald-500">{warungConfig.name.split(" ").slice(1).join(" ") || "POS"}</span></span>
-            ) : (
-              <>WNB <span className="text-emerald-500">POS</span></>
-            )}
-          </span>
-        </div>
-        
-        <div className="flex-1 overflow-y-auto py-6 px-4 space-y-2">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
-            return (
-              <Link key={item.href} href={item.href}>
-                <div className={`flex items-center px-4 py-3.5 rounded-2xl font-bold text-sm transition-all ${
-                  isActive 
-                    ? "bg-slate-900 text-white shadow-lg shadow-slate-900/10" 
-                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                }`}>
-                  <item.icon className={`w-5 h-5 mr-3 ${isActive ? "text-emerald-400" : "text-slate-400"}`} />
-                  {item.label}
-                </div>
-              </Link>
-            )
-          })}
-        </div>
-
-        <div className="p-4 border-t border-slate-50">
-          <div className="bg-slate-50 rounded-2xl p-4 flex items-center justify-between">
-            <div className="overflow-hidden">
-              <p className="text-xs font-black text-slate-800 truncate">{user?.nama || "Kasir"}</p>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{user?.role || "Staff"}</p>
-            </div>
-            <button 
-              onClick={() => logout()}
-              className="w-8 h-8 bg-white text-red-500 rounded-full flex items-center justify-center shadow-sm border border-slate-100 hover:bg-red-50 hover:scale-110 transition-all shrink-0"
-              title="Logout"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+  const SidebarContent = () => (
+    <>
+      <div className="h-16 flex items-center px-5 border-b border-slate-700/50 shrink-0">
+        {warungConfig?.logo ? (
+          <img src={warungConfig.logo} alt="Logo" className="h-9 w-9 object-contain rounded-xl mr-3 border border-slate-600" />
+        ) : (
+          <div className="w-8 h-8 bg-[#EF3924] rounded-xl flex items-center justify-center text-white mr-3 shadow-md">
+            <Utensils className="w-4 h-4" />
           </div>
+        )}
+        <span className="font-black text-lg text-white tracking-tight truncate">
+          {warungConfig?.name || "WNB"} <span className="text-[#EF3924]">Kasir</span>
+        </span>
+      </div>
+      <div className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+        {navItems.map((item) => {
+          const isActive = pathname === item.href;
+          return (
+            <Link key={item.href} href={item.href} onClick={() => setSidebarOpen(false)}>
+              <div className={`flex items-center px-4 py-3 rounded-xl font-bold text-sm transition-all ${
+                isActive ? "bg-[#EF3924] text-white shadow-lg shadow-[#EF3924]/30" : "text-slate-400 hover:bg-slate-700/50 hover:text-white"
+              }`}>
+                <item.icon className={`w-5 h-5 mr-3 ${isActive ? "text-white" : "text-slate-500"}`} />
+                {item.label}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+      <div className="p-3 border-t border-slate-700/50 shrink-0">
+        <div className="bg-slate-700/50 rounded-xl p-3 flex items-center justify-between">
+          <div className="overflow-hidden">
+            <p className="text-xs font-black text-white truncate">{user?.nama || "Kasir"}</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{user?.role || "Staff"}</p>
+          </div>
+          <button onClick={() => logout()}
+            className="w-8 h-8 bg-slate-600 text-red-400 rounded-full flex items-center justify-center hover:bg-red-500/20 hover:text-red-300 transition-all shrink-0" title="Logout">
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-100 flex overflow-hidden font-sans">
+      {/* Mobile Overlay */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      {/* Sidebar - Mobile: slide over | Desktop: always visible */}
+      <aside className={`fixed md:static inset-y-0 left-0 z-50 w-60 bg-slate-800 flex flex-col transition-transform duration-300 md:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-3 text-slate-400 hover:text-white md:hidden">
+          <X className="w-5 h-5" />
+        </button>
+        <SidebarContent />
       </aside>
 
-      {/* Main Content Area */}
-      <main className="flex-1 flex h-screen overflow-hidden bg-slate-50/50">
-        {children}
-      </main>
+      {/* Main */}
+      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        {/* Mobile top bar */}
+        <div className="h-14 bg-white border-b border-slate-200 flex items-center px-4 md:hidden shrink-0">
+          <button onClick={() => setSidebarOpen(true)} className="text-slate-600 mr-3">
+            <Menu className="w-6 h-6" />
+          </button>
+          <span className="font-black text-slate-800">{warungConfig?.name || "WNB"} <span className="text-[#EF3924]">Kasir</span></span>
+        </div>
+        <main className="flex-1 flex overflow-hidden">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }
