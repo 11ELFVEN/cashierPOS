@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAppStore } from "@/lib/store";
 import { apiFetch } from "@/lib/api";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Loader2, Search, Plus, Minus, Trash2, Receipt, Image as ImageIcon, Banknote, CreditCard, Bluetooth } from "lucide-react";
+import { Loader2, Search, Plus, Minus, Trash2, Receipt, Image as ImageIcon, Banknote, CreditCard, Bluetooth, ShoppingCart } from "lucide-react";
 
 export default function POSPage() {
   const router = useRouter();
