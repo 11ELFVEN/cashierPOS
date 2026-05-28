@@ -4,12 +4,13 @@ import { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppStore } from "@/lib/store";
-import { LayoutDashboard, ShoppingCart, FileText, Settings, Package, LogOut, Utensils } from "lucide-react";
+import { ShoppingCart, FileText, Settings, Package, LogOut, Utensils } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const user = useAppStore((state) => state.user);
   const logout = useAppStore((state) => state.logout);
+  const warungConfig = useAppStore((state) => state.warungConfig);
 
   const navItems = [
     { label: "Point of Sales", href: "/", icon: ShoppingCart },
@@ -23,10 +24,24 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       {/* Sidebar */}
       <aside className="w-64 bg-white border-r border-slate-100 flex-col hidden md:flex shrink-0">
         <div className="h-20 flex items-center px-6 border-b border-slate-50">
-          <div className="w-8 h-8 bg-emerald-500 rounded-xl flex items-center justify-center text-white mr-3 shadow-md shadow-emerald-500/20">
-            <Utensils className="w-4 h-4" />
-          </div>
-          <span className="font-black text-xl text-slate-800 tracking-tight">WNB <span className="text-emerald-500">POS</span></span>
+          {warungConfig?.logo ? (
+            <img
+              src={warungConfig.logo}
+              alt={warungConfig.name || "Logo"}
+              className="h-10 w-10 object-contain rounded-xl mr-3 border border-slate-100"
+            />
+          ) : (
+            <div className="w-8 h-8 bg-emerald-500 rounded-xl flex items-center justify-center text-white mr-3 shadow-md shadow-emerald-500/20">
+              <Utensils className="w-4 h-4" />
+            </div>
+          )}
+          <span className="font-black text-xl text-slate-800 tracking-tight truncate">
+            {warungConfig?.name ? (
+              <span>{warungConfig.name.split(" ")[0]} <span className="text-emerald-500">{warungConfig.name.split(" ").slice(1).join(" ") || "POS"}</span></span>
+            ) : (
+              <>WNB <span className="text-emerald-500">POS</span></>
+            )}
+          </span>
         </div>
         
         <div className="flex-1 overflow-y-auto py-6 px-4 space-y-2">
