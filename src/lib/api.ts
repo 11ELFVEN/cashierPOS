@@ -2,9 +2,11 @@ const API_URL = process.env.NEXT_PUBLIC_APPSCRIPT_URL || process.env.APPSCRIPT_U
 const SECRET = process.env.NEXT_PUBLIC_APPSCRIPT_SECRET || process.env.APPSCRIPT_SECRET || "";
 
 export const apiFetch = async (action: string, payload: any = {}) => {
-  if (!API_URL) throw new Error("API URL not configured in .env");
+  if (!API_URL) {
+    console.error("❌ APPSCRIPT_URL belum diset di Environment Variables Vercel!");
+    throw new Error("API URL not configured. Set APPSCRIPT_URL in Vercel Environment Variables.");
+  }
 
-  // Format request exactly as Apps Script expects
   const data = {
     action,
     secret: SECRET,
@@ -16,13 +18,24 @@ export const apiFetch = async (action: string, payload: any = {}) => {
       method: "POST",
       body: JSON.stringify(data),
       headers: {
-        "Content-Type": "text/plain;charset=utf-8", // Google Apps Script avoids CORS preflight with text/plain
+        "Content-Type": "text/plain;charset=utf-8",
       },
     });
-    const result = await response.json();
-    return result;
-  } catch (error) {
-    console.error("API Error:", error);
+
+    if (!response.ok) {
+      console.error(`API HTTP Error: ${response.status} ${response.statusText}`);
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const text = await response.text();
+    try {
+      return JSON.parse(text);
+    } catch {
+      console.error("API returned non-JSON:", text.substring(0, 200));
+      throw new Error("Server returned invalid response");
+    }
+  } catch (error: any) {
+    console.error(`API Error [${action}]:`, error?.message || error);
     throw error;
   }
 };
