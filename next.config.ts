@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  env: {
+    APPSCRIPT_URL: process.env.APPSCRIPT_URL,
+    APPSCRIPT_SECRET: process.env.APPSCRIPT_SECRET,
+  }
 };
 
 export default nextConfig;
