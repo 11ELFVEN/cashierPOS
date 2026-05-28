@@ -11,6 +11,7 @@ export default function LoginPage() {
   const user = useAppStore((state) => state.user);
   
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<1 | 2>(1); // 1: Input Email, 2: Input OTP
   const [loading, setLoading] = useState(false);
@@ -33,7 +34,7 @@ export default function LoginPage() {
     setSuccessMsg("");
     
     try {
-      const res = await apiFetch("requestOTP", { email });
+      const res = await apiFetch("requestOTP", { email, password });
       if (res.success) {
         setSuccessMsg(res.message);
         setStep(2);
@@ -114,6 +115,18 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="kasir@wnbkasir.com"
+                  className="w-full bg-slate-50 rounded-2xl px-5 py-4 font-bold text-slate-700 placeholder:text-slate-300 border-2 border-transparent focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all mb-4"
+                  required
+                />
+                
+                <label className="text-[11px] font-black text-slate-400 uppercase tracking-wider ml-2 mb-2 block">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
                   className="w-full bg-slate-50 rounded-2xl px-5 py-4 font-bold text-slate-700 placeholder:text-slate-300 border-2 border-transparent focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all"
                   required
                 />
