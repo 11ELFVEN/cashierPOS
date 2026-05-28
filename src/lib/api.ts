@@ -1,5 +1,5 @@
-const API_URL = process.env.NEXT_PUBLIC_APPSCRIPT_URL || process.env.APPSCRIPT_URL || "";
-const SECRET = process.env.NEXT_PUBLIC_APPSCRIPT_SECRET || process.env.APPSCRIPT_SECRET || "";
+const API_URL = process.env.APPSCRIPT_URL || process.env.APPSCRIPT_URL || "";
+const SECRET = process.env.APPSCRIPT_SECRET || process.env.APPSCRIPT_SECRET || "";
 
 export const apiFetch = async (action: string, payload: any = {}) => {
   if (!API_URL) {
