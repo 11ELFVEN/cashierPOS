@@ -103,7 +103,7 @@ export default function ReportsPage() {
       });
 
       const buffer = await wb.xlsx.writeBuffer();
-      saveAs(new Blob([buffer]), \`Laporan_Penjualan_\${filterDate.replace(/ /g, "_")}.xlsx\`);
+      saveAs(new Blob([buffer]), `Laporan_Penjualan_${filterDate.replace(/ /g, "_")}.xlsx`);
     } catch {
       swalError("Error", "Gagal export ke Excel");
     }
@@ -226,10 +226,10 @@ export default function ReportsPage() {
   };
 
   const cards = [
-    { label: \`Omzet (\${filterDate})\`, value: fRp(filteredOmzet), icon: TrendingUp, bg: "bg-[#EF3924]" },
+    { label: `Omzet (${filterDate})`, value: fRp(filteredOmzet), icon: TrendingUp, bg: "bg-green-500" },
     { label: "Total Tunai", value: fRp(filteredTunai), icon: Banknote, bg: "bg-blue-500" },
     { label: "Total QRIS", value: fRp(filteredQris), icon: CreditCard, bg: "bg-purple-500" },
-    { label: "Total Void", value: \`\${filteredVoid} Transaksi\`, icon: AlertTriangle, bg: "bg-slate-400" },
+    { label: "Total Void", value: `${filteredVoid} Transaksi`, icon: AlertTriangle, bg: "bg-red-500" },
   ];
 
   return (

@@ -155,8 +155,8 @@ export default function DashboardPage() {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                   <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={(val) => \`Rp \${val/1000}k\`} />
-                  <RechartsTooltip formatter={(val: number) => fRp(val)} labelStyle={{ fontSize: 12, fontWeight: 'bold' }} contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={(val: any) => `Rp ${Number(val)/1000}k`} />
+                  <RechartsTooltip formatter={(val: any) => fRp(Number(val))} labelStyle={{ fontSize: 12, fontWeight: 'bold' }} contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
                   <Area type="monotone" dataKey="omzet" stroke="#EF3924" strokeWidth={3} fillOpacity={1} fill="url(#colorOmzet)" />
                 </AreaChart>
               </ResponsiveContainer>
@@ -171,10 +171,10 @@ export default function DashboardPage() {
                 <PieChart>
                   <Pie data={paymentData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
                     {paymentData.map((entry, index) => (
-                      <Cell key={\`cell-\${index}\`} fill={entry.color} />
+                      <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <RechartsTooltip formatter={(val: number) => fRp(val)} />
+                  <RechartsTooltip formatter={(val: any) => fRp(Number(val))} />
                   <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px', fontWeight: 'bold' }}/>
                 </PieChart>
               </ResponsiveContainer>

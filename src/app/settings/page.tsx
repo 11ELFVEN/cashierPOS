@@ -253,7 +253,7 @@ export default function SettingsPage() {
                       <tr key={i} className="hover:bg-slate-50">
                         <td className="px-3 py-2.5">{u.email}</td>
                         <td className="px-3 py-2.5 font-bold text-slate-800">{u.nama}</td>
-                        <td className="px-3 py-2.5"><span className={\`px-1.5 py-0.5 rounded text-[9px] font-bold \${u.role === "Admin" ? "bg-purple-100 text-purple-600" : "bg-slate-100 text-slate-600"}\`}>{u.role}</span></td>
+                        <td className="px-3 py-2.5"><span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${u.role === "Admin" ? "bg-purple-100 text-purple-600" : "bg-slate-100 text-slate-600"}`}>{u.role}</span></td>
                         <td className="px-3 py-2.5 text-right flex justify-end gap-1">
                           <button onClick={() => handleChangeRole(u.email, u.role)} className="p-1 text-blue-500 hover:bg-blue-50 rounded"><Edit className="w-3.5 h-3.5" /></button>
                           {u.email !== user.email && <button onClick={() => handleDeleteUser(u.email)} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>}
