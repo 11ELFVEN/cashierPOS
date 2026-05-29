@@ -16,6 +16,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [reports, setReports] = useState<any[]>([]);
   const [filterDate, setFilterDate] = useState("Bulan Ini");
+  const [customDate, setCustomDate] = useState("");
   
   useEffect(() => {
     if (user?.role === "Admin") fetchReports();
@@ -73,6 +74,11 @@ export default function DashboardPage() {
       }
       if (filterDate === "Bulan Ini") {
         return d.getMonth() === new Date().getMonth() && d.getFullYear() === new Date().getFullYear();
+      }
+      if (filterDate === "Pilih Tanggal" && customDate) {
+        const cDate = new Date(customDate);
+        if (isNaN(cDate.getTime())) return true;
+        return d.getFullYear() === cDate.getFullYear() && d.getMonth() === cDate.getMonth() && d.getDate() === cDate.getDate();
       }
       return true;
     } catch { return false; }
@@ -149,13 +155,23 @@ export default function DashboardPage() {
             </h1>
             <p className="text-slate-500 text-xs font-medium mt-1">Ringkasan performa penjualan warung Anda.</p>
           </div>
-          <select 
-            value={filterDate} 
-            onChange={e => setFilterDate(e.target.value)}
-            className="bg-white border border-slate-200 text-sm font-bold text-slate-700 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#EF3924] shadow-sm cursor-pointer"
-          >
-            {["Hari Ini", "Kemarin", "Minggu Ini", "Bulan Ini", "Semua Waktu"].map(o => <option key={o} value={o}>{o}</option>)}
-          </select>
+          <div className="flex items-center gap-2">
+            {filterDate === "Pilih Tanggal" && (
+              <input 
+                type="date" 
+                value={customDate}
+                onChange={e => setCustomDate(e.target.value)}
+                className="bg-white border border-slate-200 text-sm font-bold text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#EF3924] shadow-sm"
+              />
+            )}
+            <select 
+              value={filterDate} 
+              onChange={e => setFilterDate(e.target.value)}
+              className="bg-white border border-slate-200 text-sm font-bold text-slate-700 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#EF3924] shadow-sm cursor-pointer"
+            >
+              {["Hari Ini", "Kemarin", "Minggu Ini", "Bulan Ini", "Semua Waktu", "Pilih Tanggal"].map(o => <option key={o} value={o}>{o}</option>)}
+            </select>
+          </div>
         </div>
 
         {/* Summary Cards */}

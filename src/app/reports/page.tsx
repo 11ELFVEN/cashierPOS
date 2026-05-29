@@ -16,6 +16,7 @@ export default function ReportsPage() {
   const [shifts, setShifts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterDate, setFilterDate] = useState("Hari Ini");
+  const [customDate, setCustomDate] = useState("");
 
   useEffect(() => { fetchReports(); }, []);
 
@@ -59,6 +60,11 @@ export default function ReportsPage() {
       }
       if (filterDate === "Bulan Ini") {
         return d.getMonth() === new Date().getMonth() && d.getFullYear() === new Date().getFullYear();
+      }
+      if (filterDate === "Pilih Tanggal" && customDate) {
+        const cDate = new Date(customDate);
+        if (isNaN(cDate.getTime())) return true;
+        return d.getFullYear() === cDate.getFullYear() && d.getMonth() === cDate.getMonth() && d.getDate() === cDate.getDate();
       }
       return true; // Semua Waktu
     } catch { return false; }
@@ -243,6 +249,14 @@ export default function ReportsPage() {
           </h1>
           
           <div className="flex items-center gap-2">
+            {filterDate === "Pilih Tanggal" && (
+              <input 
+                type="date" 
+                value={customDate}
+                onChange={e => setCustomDate(e.target.value)}
+                className="bg-white border border-slate-200 text-sm font-bold text-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:border-[#EF3924] shadow-sm"
+              />
+            )}
             <div className="relative">
               <Calendar className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <select value={filterDate} onChange={(e) => setFilterDate(e.target.value)} className="pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:outline-none focus:border-[#EF3924] shadow-sm appearance-none cursor-pointer">
@@ -251,6 +265,7 @@ export default function ReportsPage() {
                 <option value="Minggu Ini">Minggu Ini</option>
                 <option value="Bulan Ini">Bulan Ini</option>
                 <option value="Semua Waktu">Semua Waktu</option>
+                <option value="Pilih Tanggal">Pilih Tanggal</option>
               </select>
             </div>
             
