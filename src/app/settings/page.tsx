@@ -149,6 +149,49 @@ export default function SettingsPage() {
     }
   };
 
+  const handleChangePassword = async () => {
+    const { value: formValues } = await Swal.fire({
+      title: "Ganti Password",
+      html: `
+        <input id="swal-old-pass" type="password" class="swal2-input" placeholder="Password Lama">
+        <input id="swal-new-pass" type="password" class="swal2-input" placeholder="Password Baru">
+      `,
+      focusConfirm: false,
+      showCancelButton: true,
+      confirmButtonText: "Simpan",
+      confirmButtonColor: "#EF3924",
+      preConfirm: () => {
+        const oldP = (document.getElementById("swal-old-pass") as HTMLInputElement).value;
+        const newP = (document.getElementById("swal-new-pass") as HTMLInputElement).value;
+        if (!oldP || !newP) {
+          Swal.showValidationMessage("Semua kolom harus diisi");
+          return false;
+        }
+        if (newP.length < 6) {
+          Swal.showValidationMessage("Password baru minimal 6 karakter");
+          return false;
+        }
+        return { oldPassword: oldP, newPassword: newP };
+      }
+    });
+
+    if (formValues) {
+      setLoading(true);
+      try {
+        const res = await apiFetch("changePassword", { oldPassword: formValues.oldPassword, newPassword: formValues.newPassword });
+        if (res.success) {
+          swalSuccess("Berhasil", "Password berhasil diubah!");
+        } else {
+          swalError("Gagal", res.message || "Gagal mengubah password");
+        }
+      } catch (err) {
+        swalError("Error", "Gagal menghubungi server");
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
   const ImgBox = ({ label, preview, inputRef, field, hint }: { label: string; preview: string; inputRef: any; field: "logo" | "qris"; hint?: string }) => (
     <div>
       <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-2 block">{label}</label>
@@ -185,7 +228,8 @@ export default function SettingsPage() {
           <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-5 space-y-4">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-50">
               <div className="w-9 h-9 bg-slate-100 rounded-lg flex items-center justify-center text-slate-600"><Settings className="w-4 h-4" /></div>
-              <div><h3 className="font-black text-slate-800 text-sm">Profil Kasir / Admin</h3><p className="text-[10px] text-slate-400">Nama yang tampil di aplikasi dan struk.</p></div>
+              <div className="flex-1"><h3 className="font-black text-slate-800 text-sm">Profil Kasir / Admin</h3><p className="text-[10px] text-slate-400">Nama yang tampil di aplikasi dan struk.</p></div>
+              <button type="button" onClick={handleChangePassword} className="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-700">Ganti Password</button>
             </div>
             <div>
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1 block">Nama Pengguna (Username)</label>

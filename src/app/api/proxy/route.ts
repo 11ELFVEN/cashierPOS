@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     if (session && session.user) {
        if (action === "simpanTransaksi" && payload.data) {
            payload.data.kasir = session.user.email;
-       } else if (["bukaShift", "voidTransaksi", "manageProduk", "updateConfig", "catatLog"].includes(action)) {
+       } else if (["bukaShift", "voidTransaksi", "manageProduk", "updateConfig", "catatLog", "changePassword"].includes(action)) {
            payload.email = session.user.email;
        }
     }
