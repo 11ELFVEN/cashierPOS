@@ -46,8 +46,9 @@ export default function POSPage() {
         setProducts(res.data.items || []); 
         setCategories(res.data.categories || []); 
         setWarungConfig(res.data.warung); 
-        if (res.data.activeShift) setActiveShift(res.data.activeShift);
-        else setActiveShift(null);
+        if ('activeShift' in res.data) {
+          setActiveShift(res.data.activeShift || null);
+        }
       }
       else setDataError("API Error: " + (res.message || res.error || "Unknown"));
     } catch (e: any) { setDataError(e?.message || "Gagal terhubung ke server."); }
