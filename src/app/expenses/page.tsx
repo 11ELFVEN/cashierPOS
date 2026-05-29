@@ -82,7 +82,7 @@ export default function ExpensesPage() {
   };
 
   return (
-    <DashboardLayout title="Pengeluaran Kas">
+    <DashboardLayout>
       <div className="max-w-5xl mx-auto space-y-6">
         
         {/* Form Tambah Pengeluaran */}
