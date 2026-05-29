@@ -429,6 +429,35 @@ export default function ReportsPage() {
                 </table>
               </div>
             </div>
+            
+            {/* Riwayat Pengeluaran */}
+            {expenses.length > 0 && (
+              <div className="mt-8">
+                <h2 className="text-base font-black text-slate-700 mb-3 flex items-center gap-2"><Banknote className="w-4 h-4 text-slate-400" /> Riwayat Pengeluaran Kas</h2>
+                <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-500 uppercase text-[9px] tracking-wider font-black">
+                      <tr>
+                        <th className="px-3 py-3">Waktu</th>
+                        <th className="px-3 py-3">Kasir</th>
+                        <th className="px-3 py-3">Keterangan</th>
+                        <th className="px-3 py-3 text-right">Nominal</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-50 font-medium text-slate-600">
+                      {expenses.map((e, i) => (
+                        <tr key={i} className="hover:bg-slate-50">
+                          <td className="px-3 py-2.5 whitespace-nowrap">{formatTime(e["Timestamp"])}</td>
+                          <td className="px-3 py-2.5 font-bold text-slate-800">{e["Kasir"]}</td>
+                          <td className="px-3 py-2.5">{e["Keterangan"]}</td>
+                          <td className="px-3 py-2.5 text-red-500 font-bold text-right">-{fRp(Number(e["Nominal"]))}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
