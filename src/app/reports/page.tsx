@@ -63,38 +63,75 @@ export default function ReportsPage() {
     try {
       const res = await apiFetch("getTransaction", { idTrx });
       if (res.success && res.data) {
-        const t = `WNB KASIR\n${idTrx}\nKasir: ${res.data["Kasir"]}\n${res.data["Timestamp"]}\n${res.data.cartItems?.map((i: any) => `${i.name} x${i.qty}`).join("\n")}\nTotal: ${fRp(Number(res.data["Total Bayar"]))}\nTerima Kasih!`;
-        
+        const d = res.data;
+        const ts = formatTime(d["Timestamp"]);
+        const kasir = d["Kasir"] || "-";
+        const metode = d["Metode"] || "Tunai";
+        const subtotalVal = Number(d["Subtotal"] || d["Total Bayar"] || 0);
+        const diskonItem = Number(d["Diskon_Item"] || 0);
+        const diskonGlobal = Number(d["Diskon_Global"] || 0);
+        const totalBayar = Number(d["Total Bayar"] || 0);
+        const uangDiterima = Number(d["Uang Diterima"] || totalBayar);
+        const kembalian = Number(d["Kembalian"] || 0);
+        const cartItems = d.cartItems || [];
+
+        // Print text
+        const itemLines = cartItems.map((i: any) => `${i.name}  ${i.qty}x ${fRp(i.price)} = ${fRp(i.price * i.qty)}`).join("\n");
+        const t = `WNB KASIR\n${"=".repeat(32)}\n${ts}\nKasir: ${kasir}\nNo: ${idTrx}\n${"-".repeat(32)}\n${itemLines}\n${"-".repeat(32)}\nSubtotal: ${fRp(subtotalVal)}${diskonItem > 0 ? `\nDiskon Item: -${fRp(diskonItem)}` : ""}${diskonGlobal > 0 ? `\nDiskon Global: -${fRp(diskonGlobal)}` : ""}\nTOTAL: ${fRp(totalBayar)}\n${"-".repeat(32)}\nBayar (${metode}): ${fRp(uangDiterima)}${kembalian > 0 ? `\nKembali: ${fRp(kembalian)}` : ""}\n${"=".repeat(32)}\nTerima Kasih!`;
+
+        // Visual receipt HTML
+        const itemRowsHtml = cartItems.length > 0 ? cartItems.map((i: any) => `
+          <div style="padding:4px 0;">
+            <div style="font-weight:600;color:#1e293b;">${i.name}</div>
+            <div style="display:flex;justify-content:space-between;color:#64748b;font-size:11px;padding-left:8px;">
+              <span>${i.qty} x ${fRp(i.price)}</span>
+              <span style="font-weight:600;color:#334155;">${fRp(i.price * i.qty)}</span>
+            </div>
+          </div>`).join("") : `<div style="color:#94a3b8;font-style:italic;padding:4px 0;">Data item tidak tersedia</div>`;
+
         const previewHtml = `
-          <div style="background:#f8fafc; padding:15px; border-radius:12px; margin-bottom:10px;">
-            <div style="background:#fff; padding:15px; border:1px dashed #cbd5e1; border-radius:8px; font-family:monospace; font-size:12px; color:#334155; line-height:1.4;">
-              <div style="text-align:center; margin-bottom:10px;">
-                <b style="font-size:14px; color:#0f172a;">WNB KASIR</b><br/>
-                ${res.data["Timestamp"]}<br/>
-                Kasir: ${res.data["Kasir"]}<br/>
-                ${idTrx}
+          <div style="background:#f8fafc;padding:12px;border-radius:12px;">
+            <div style="background:#fff;padding:16px 14px;border:1px dashed #cbd5e1;border-radius:8px;font-family:'Courier New',monospace;font-size:12px;color:#334155;line-height:1.5;max-height:55vh;overflow-y:auto;">
+              <div style="text-align:center;padding-bottom:10px;border-bottom:2px dashed #e2e8f0;">
+                <div style="font-size:16px;font-weight:900;color:#0f172a;letter-spacing:1px;">WNB KASIR</div>
               </div>
-              <div style="border-top:1px dashed #cbd5e1; border-bottom:1px dashed #cbd5e1; padding:8px 0; margin:8px 0; text-align:left;">
-                ${res.data.cartItems?.map((i: any) => `<div style="display:flex; justify-content:space-between;"><span>${i.name} x${i.qty}</span></div>`).join("") || "<i>-</i>"}
+              <div style="padding:8px 0;border-bottom:1px dashed #e2e8f0;font-size:11px;color:#64748b;">
+                <div style="display:flex;justify-content:space-between;"><span>Tanggal</span><span style="color:#334155;font-weight:600;">${ts}</span></div>
+                <div style="display:flex;justify-content:space-between;"><span>Kasir</span><span style="color:#334155;font-weight:600;">${kasir}</span></div>
+                <div style="display:flex;justify-content:space-between;"><span>No. Trx</span><span style="color:#334155;font-weight:600;">${idTrx}</span></div>
               </div>
-              <div style="text-align:right;">
-                Total: <b>${fRp(Number(res.data["Total Bayar"]))}</b><br/>
-                Bayar (${res.data["Metode"] || "Tunai"}): ${fRp(Number(res.data["Uang Diterima"] || res.data["Total Bayar"]))}<br/>
-                Kembali: ${fRp(Number(res.data["Kembalian"] || 0))}
+              <div style="padding:6px 0;border-bottom:1px dashed #e2e8f0;">
+                ${itemRowsHtml}
               </div>
-              <div style="text-align:center; margin-top:10px;">Terima Kasih!</div>
+              <div style="padding:8px 0;font-size:11px;border-bottom:${(diskonItem > 0 || diskonGlobal > 0) ? "1px dashed #e2e8f0" : "none"};">
+                <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span style="font-weight:600;">${fRp(subtotalVal)}</span></div>
+                ${diskonItem > 0 ? `<div style="display:flex;justify-content:space-between;color:#EF3924;"><span>Diskon Item</span><span>-${fRp(diskonItem)}</span></div>` : ""}
+                ${diskonGlobal > 0 ? `<div style="display:flex;justify-content:space-between;color:#EF3924;"><span>Diskon Global</span><span>-${fRp(diskonGlobal)}</span></div>` : ""}
+              </div>
+              <div style="padding:8px 0;border-bottom:2px dashed #e2e8f0;">
+                <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:#0f172a;">
+                  <span>TOTAL</span><span>${fRp(totalBayar)}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:4px;">
+                  <span>Bayar (${metode})</span><span style="font-weight:600;">${fRp(uangDiterima)}</span>
+                </div>
+                ${kembalian > 0 ? `<div style="display:flex;justify-content:space-between;font-size:13px;color:#EF3924;font-weight:900;margin-top:2px;">
+                  <span>Kembalian</span><span>${fRp(kembalian)}</span>
+                </div>` : ""}
+              </div>
+              <div style="text-align:center;padding-top:10px;font-size:10px;color:#94a3b8;">Terima Kasih!</div>
             </div>
           </div>
         `;
 
         const result = await Swal.fire({
-          title: "Struk Siap Dicetak",
+          title: "Preview Struk",
           html: previewHtml,
           showCancelButton: true,
           confirmButtonColor: "#EF3924",
           cancelButtonColor: "#94a3b8",
           confirmButtonText: "Buka Printer (RawBT)",
-          cancelButtonText: "Batal"
+          cancelButtonText: "Tutup"
         });
         if (result.isConfirmed) {
           window.location.href = `intent:${encodeURI(t)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;

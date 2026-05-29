@@ -137,28 +137,81 @@ export default function POSPage() {
       const payload = { items: cart, subtotal, diskon: totalDiskonItem + totalDiskonGlobal, total: totalBayar, metode, uangDiterima: uang, kembalian: kembali, kasir: user.nama || user.email, shiftId: activeShift, diskonItem: totalDiskonItem, diskonGlobal: totalDiskonGlobal };
       const res = await apiFetch("simpanTransaksi", { data: payload });
       if (res.success) {
-        const waktu = new Date().toLocaleDateString("id-ID") + " " + new Date().toLocaleTimeString("id-ID");
+        const waktu = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) + " " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
         const shopName = warungConfig?.name || "WNB KASIR";
-        const printText = `${shopName}\n${res.idTrx}\nKasir: ${user.nama || user.email}\n${waktu}\n${cart.map(i => `${i.name} x${i.qty}`).join("\n")}\nTotal: ${formatRp(totalBayar)}\nBayar: ${formatRp(uang)}\nKembali: ${formatRp(kembali)}\nTerima Kasih!`;
+        const kasirName = user.nama || user.email;
         
+        // Build item lines for print text
+        const itemLines = cart.map(i => {
+          const disc = getItemDiscount(i);
+          let line = `${i.name}  ${i.qty}x ${formatRp(i.price)} = ${formatRp(i.price * i.qty)}`;
+          if (disc > 0) line += `\n  Diskon: -${formatRp(disc)}`;
+          return line;
+        }).join("\n");
+        
+        const printText = `${shopName}\n${"=".repeat(32)}\n${waktu}\nKasir: ${kasirName}\nNo: ${res.idTrx}\n${"-".repeat(32)}\n${itemLines}\n${"-".repeat(32)}\nSubtotal: ${formatRp(subtotal)}${totalDiskonItem > 0 ? `\nDiskon Item: -${formatRp(totalDiskonItem)}` : ""}${totalDiskonGlobal > 0 ? `\nDiskon Global: -${formatRp(totalDiskonGlobal)}` : ""}\nTOTAL: ${formatRp(totalBayar)}\n${"-".repeat(32)}\nBayar (${metode}): ${formatRp(uang)}${kembali > 0 ? `\nKembali: ${formatRp(kembali)}` : ""}\n${"=".repeat(32)}\n${warungConfig?.footer || "Terima Kasih!"}`;
+        
+        // Build visual receipt HTML
+        const itemRowsHtml = cart.map(i => {
+          const disc = getItemDiscount(i);
+          const d = itemDiscounts[i.id];
+          const discLabel = d && Number(d.amount) > 0 ? (d.type === "persen" ? `${d.amount}%` : formatRp(Number(d.amount))) : "";
+          return `
+            <div style="padding:4px 0;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <span style="flex:1;font-weight:600;color:#1e293b;">${i.name}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;color:#64748b;font-size:11px;padding-left:8px;">
+                <span>${i.qty} x ${formatRp(i.price)}</span>
+                <span style="font-weight:600;color:#334155;">${formatRp(i.price * i.qty)}</span>
+              </div>
+              ${disc > 0 ? `<div style="display:flex;justify-content:space-between;color:#EF3924;font-size:10px;padding-left:8px;">
+                <span>⤷ Diskon ${discLabel}</span>
+                <span>-${formatRp(disc)}</span>
+              </div>` : ""}
+            </div>`;
+        }).join("");
+
         const previewHtml = `
-          <div style="background:#f8fafc; padding:15px; border-radius:12px; margin-bottom:10px;">
-            <div style="background:#fff; padding:15px; border:1px dashed #cbd5e1; border-radius:8px; font-family:monospace; font-size:12px; color:#334155; line-height:1.4;">
-              <div style="text-align:center; margin-bottom:10px;">
-                <b style="font-size:14px; color:#0f172a;">${shopName}</b><br/>
-                ${waktu}<br/>
-                Kasir: ${user.nama || user.email}<br/>
-                ${res.idTrx}
+          <div style="background:#f8fafc;padding:12px;border-radius:12px;">
+            <div style="background:#fff;padding:16px 14px;border:1px dashed #cbd5e1;border-radius:8px;font-family:'Courier New',monospace;font-size:12px;color:#334155;line-height:1.5;max-height:55vh;overflow-y:auto;">
+              
+              <div style="text-align:center;padding-bottom:10px;border-bottom:2px dashed #e2e8f0;">
+                <div style="font-size:16px;font-weight:900;color:#0f172a;letter-spacing:1px;">${shopName}</div>
+                ${warungConfig?.address ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">${warungConfig.address}</div>` : ""}
               </div>
-              <div style="border-top:1px dashed #cbd5e1; border-bottom:1px dashed #cbd5e1; padding:8px 0; margin:8px 0; text-align:left;">
-                ${cart.map(i => `<div style="display:flex; justify-content:space-between;"><span>${i.name} x${i.qty}</span></div>`).join("")}
+              
+              <div style="padding:8px 0;border-bottom:1px dashed #e2e8f0;font-size:11px;color:#64748b;">
+                <div style="display:flex;justify-content:space-between;"><span>Tanggal</span><span style="color:#334155;font-weight:600;">${waktu}</span></div>
+                <div style="display:flex;justify-content:space-between;"><span>Kasir</span><span style="color:#334155;font-weight:600;">${kasirName}</span></div>
+                <div style="display:flex;justify-content:space-between;"><span>No. Trx</span><span style="color:#334155;font-weight:600;">${res.idTrx}</span></div>
               </div>
-              <div style="text-align:right;">
-                Total: <b>${formatRp(totalBayar)}</b><br/>
-                Bayar (${metode}): ${formatRp(uang)}<br/>
-                Kembali: ${formatRp(kembali)}
+              
+              <div style="padding:6px 0;border-bottom:1px dashed #e2e8f0;">
+                ${itemRowsHtml}
               </div>
-              <div style="text-align:center; margin-top:10px;">Terima Kasih!</div>
+              
+              <div style="padding:8px 0;font-size:11px;border-bottom:${(totalDiskonItem > 0 || totalDiskonGlobal > 0) ? "1px dashed #e2e8f0" : "none"};">
+                <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span style="font-weight:600;">${formatRp(subtotal)}</span></div>
+                ${totalDiskonItem > 0 ? `<div style="display:flex;justify-content:space-between;color:#EF3924;"><span>Diskon Item</span><span>-${formatRp(totalDiskonItem)}</span></div>` : ""}
+                ${totalDiskonGlobal > 0 ? `<div style="display:flex;justify-content:space-between;color:#EF3924;"><span>Diskon Global${diskonGlobalType === "persen" ? ` (${diskonGlobal}%)` : ""}</span><span>-${formatRp(totalDiskonGlobal)}</span></div>` : ""}
+              </div>
+
+              <div style="padding:8px 0;border-bottom:2px dashed #e2e8f0;">
+                <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:#0f172a;">
+                  <span>TOTAL</span><span>${formatRp(totalBayar)}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:4px;">
+                  <span>Bayar (${metode})</span><span style="font-weight:600;">${formatRp(uang)}</span>
+                </div>
+                ${kembali > 0 ? `<div style="display:flex;justify-content:space-between;font-size:13px;color:#EF3924;font-weight:900;margin-top:2px;">
+                  <span>Kembalian</span><span>${formatRp(kembali)}</span>
+                </div>` : ""}
+              </div>
+              
+              <div style="text-align:center;padding-top:10px;font-size:10px;color:#94a3b8;">
+                ${warungConfig?.footer || "Terima Kasih!"}
+              </div>
             </div>
           </div>
         `;
