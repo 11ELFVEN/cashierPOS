@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { apiFetch } from "@/lib/api";
-import { swalHtml, swalError } from "@/lib/utils";
+import { useAppStore } from "@/lib/store";
+import { swalHtml, swalError, swalSuccess, swalConfirm } from "@/lib/utils";
 import Swal from "sweetalert2";
-import { Loader2, TrendingUp, Printer, Banknote, CreditCard, AlertTriangle, Clock } from "lucide-react";
+import { Loader2, TrendingUp, Printer, Banknote, CreditCard, AlertTriangle, Clock, XCircle } from "lucide-react";
 
 export default function ReportsPage() {
+  const user = useAppStore(s => s.user);
   const [sales, setSales] = useState<any[]>([]);
   const [shifts, setShifts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -144,6 +146,18 @@ export default function ReportsPage() {
     }
   };
 
+  const handleVoid = async (idTrx: string) => {
+    const r = await swalConfirm("Void Transaksi?", `Yakin ingin membatalkan transaksi ${idTrx}? Tindakan ini tidak bisa dibatalkan.`);
+    if (!r.isConfirmed) return;
+    try {
+      const res = await apiFetch("voidTransaksi", { idTrx, email: user?.email });
+      if (res.success) {
+        swalSuccess("Berhasil", `Transaksi ${idTrx} telah di-void.`);
+        fetchReports();
+      } else swalError("Gagal", res.message);
+    } catch { swalError("Error", "Gagal melakukan void transaksi."); }
+  };
+
   const cards = [
     { label: "Omzet Hari Ini", value: fRp(todayOmzet), icon: TrendingUp, bg: "bg-[#EF3924]" },
     { label: "Total Tunai", value: fRp(todayTunai), icon: Banknote, bg: "bg-blue-500" },
@@ -186,7 +200,7 @@ export default function ReportsPage() {
                       <th className="px-3 py-3">Diskon Global</th>
                       <th className="px-3 py-3">Total</th>
                       <th className="px-3 py-3">Status</th>
-                      <th className="px-3 py-3 text-right">Cetak</th>
+                      <th className="px-3 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 font-medium text-slate-600">
@@ -218,7 +232,12 @@ export default function ReportsPage() {
                             <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${s["Status"] === "VOID" ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600"}`}>{s["Status"] || "ACTIVE"}</span>
                           </td>
                           <td className="px-3 py-2.5 text-right">
-                            <button onClick={() => handleReprint(s["ID Transaksi"])} className="text-blue-500 bg-blue-50 p-1.5 rounded-lg hover:bg-blue-100"><Printer className="w-3.5 h-3.5" /></button>
+                            <div className="flex justify-end gap-1">
+                              <button onClick={() => handleReprint(s["ID Transaksi"])} title="Cetak Struk" className="text-blue-500 bg-blue-50 p-1.5 rounded-lg hover:bg-blue-100"><Printer className="w-3.5 h-3.5" /></button>
+                              {s["Status"] !== "VOID" && (
+                                <button onClick={() => handleVoid(s["ID Transaksi"])} title="Void Transaksi" className="text-red-500 bg-red-50 p-1.5 rounded-lg hover:bg-red-100"><XCircle className="w-3.5 h-3.5" /></button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
