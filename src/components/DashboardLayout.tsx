@@ -31,7 +31,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           </div>
         )}
         <span className="font-black text-lg text-white tracking-tight truncate">
-          {warungConfig?.name || "WNB"} <span className="text-[#EF3924]">Kasir</span>
+          {warungConfig?.name ? warungConfig.name : (
+            <>WNB <span className="text-[#EF3924]">Kasir</span></>
+          )}
         </span>
       </div>
       <div className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
@@ -86,7 +88,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <button onClick={() => setSidebarOpen(true)} className="text-slate-600 mr-3">
             <Menu className="w-6 h-6" />
           </button>
-          <span className="font-black text-slate-800">{warungConfig?.name || "WNB"} <span className="text-[#EF3924]">Kasir</span></span>
+          <span className="font-black text-slate-800">
+            {warungConfig?.name ? warungConfig.name : (
+              <>WNB <span className="text-[#EF3924]">Kasir</span></>
+            )}
+          </span>
         </div>
         <main className="flex-1 flex overflow-hidden">
           {children}

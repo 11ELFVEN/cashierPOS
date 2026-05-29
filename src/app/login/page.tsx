@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const warungConfig = useAppStore((state) => state.warungConfig);
 
   useEffect(() => { if (user) router.push("/"); }, [user, router]);
 
@@ -49,10 +50,18 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-900 p-6 font-sans">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-[#EF3924] rounded-2xl flex items-center justify-center text-white shadow-2xl shadow-[#EF3924]/30 mx-auto mb-4 rotate-3 hover:rotate-0 transition-transform">
-            <Utensils className="w-8 h-8" />
-          </div>
-          <h1 className="text-2xl font-black tracking-tighter text-white">WNB <span className="text-[#EF3924]">Kasir</span></h1>
+          {warungConfig?.logo ? (
+            <img src={warungConfig.logo} alt="Logo" className="h-16 w-16 object-contain rounded-2xl border border-slate-700 bg-slate-800 p-1 mx-auto mb-4" />
+          ) : (
+            <div className="w-16 h-16 bg-[#EF3924] rounded-2xl flex items-center justify-center text-white shadow-2xl shadow-[#EF3924]/30 mx-auto mb-4 rotate-3 hover:rotate-0 transition-transform">
+              <Utensils className="w-8 h-8" />
+            </div>
+          )}
+          <h1 className="text-2xl font-black tracking-tighter text-white">
+            {warungConfig?.name ? warungConfig.name : (
+              <>WNB <span className="text-[#EF3924]">Kasir</span></>
+            )}
+          </h1>
           <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-1">Point of Sales System</p>
         </div>
 
