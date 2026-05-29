@@ -10,15 +10,17 @@ import { Loader2, Settings, Store, Save, Upload, Image as ImageIcon, QrCode } fr
 
 export default function SettingsPage() {
   const user = useAppStore(s => s.user);
-  const { warungConfig, setWarungConfig } = useAppStore();
+  const { warungConfig, setWarungConfig, setUser } = useAppStore();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ name: "", address: "", phone: "", footer: "", logo: "", qris: "", logoBase64: "", qrisBase64: "", previewLogo: "", previewQris: "" });
+  const [profileName, setProfileName] = useState("");
   const logoRef = useRef<HTMLInputElement>(null);
   const qrisRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (warungConfig) setForm(p => ({ ...p, name: warungConfig.name || "", address: warungConfig.address || "", phone: warungConfig.phone || "", footer: warungConfig.footer || "", logo: warungConfig.logo || "", qris: warungConfig.qris || "", previewLogo: warungConfig.logo || "", previewQris: warungConfig.qris || "" }));
-  }, [warungConfig]);
+    if (user) setProfileName(user.nama || "");
+  }, [warungConfig, user]);
 
   const handleImagePick = async (field: "logo" | "qris", e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -40,14 +42,25 @@ export default function SettingsPage() {
       const payload: any = { name: form.name, address: form.address, phone: form.phone, footer: form.footer, logo: form.logo, qris: form.qris };
       if (form.logoBase64) payload.logoBase64 = form.logoBase64;
       if (form.qrisBase64) payload.qrisBase64 = form.qrisBase64;
+      
       const res = await apiFetch("updateConfig", { configData: payload, email: user?.email });
+      let profileUpdated = false;
+
+      if (profileName && profileName !== user?.nama && user?.email) {
+        const pRes = await apiFetch("updateProfile", { email: user.email, newName: profileName });
+        if (pRes.success) {
+          setUser({ ...user, nama: pRes.nama });
+          profileUpdated = true;
+        }
+      }
+
       if (res.success) {
         const nc = { ...warungConfig, name: form.name, address: form.address, phone: form.phone, footer: form.footer, logo: res.logoUrl || form.logo, qris: res.qrisUrl || form.qris };
         setWarungConfig(nc);
         setForm(p => ({ ...p, logo: nc.logo, qris: nc.qris, logoBase64: "", qrisBase64: "" }));
-        swalSuccess("Berhasil!", "Konfigurasi warung disimpan.");
+        swalSuccess("Berhasil!", profileUpdated ? "Profil dan Konfigurasi disimpan." : "Konfigurasi warung disimpan.");
       } else swalError("Gagal", res.message);
-    } catch { swalError("Error", "Gagal menyimpan konfigurasi."); }
+    } catch { swalError("Error", "Gagal menyimpan pengaturan."); }
     finally { setLoading(false); }
   };
 
@@ -84,6 +97,17 @@ export default function SettingsPage() {
           <Settings className="w-5 h-5 text-[#EF3924]" /> Pengaturan Warung
         </h1>
         <form onSubmit={handleSave} className="space-y-5">
+          <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-5 space-y-4">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-50">
+              <div className="w-9 h-9 bg-slate-100 rounded-lg flex items-center justify-center text-slate-600"><Settings className="w-4 h-4" /></div>
+              <div><h3 className="font-black text-slate-800 text-sm">Profil Kasir / Admin</h3><p className="text-[10px] text-slate-400">Nama yang tampil di aplikasi dan struk.</p></div>
+            </div>
+            <div>
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1 block">Nama Pengguna (Username)</label>
+              <input type="text" value={profileName} onChange={e => setProfileName(e.target.value)} required className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 font-bold text-sm text-slate-700 focus:outline-none focus:border-[#EF3924]" />
+            </div>
+          </div>
+
           <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-5 space-y-4">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-50">
               <div className="w-9 h-9 bg-[#EF3924]/10 rounded-lg flex items-center justify-center text-[#EF3924]"><Store className="w-4 h-4" /></div>

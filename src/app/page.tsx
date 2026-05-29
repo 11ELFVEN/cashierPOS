@@ -127,7 +127,7 @@ export default function POSPage() {
   const processPayment = async (metode: string, uang: number, kembali: number) => {
     setProcessing(true);
     try {
-      const payload = { items: cart, subtotal, diskon: totalDiskonItem + totalDiskonGlobal, total: totalBayar, metode, uangDiterima: uang, kembalian: kembali, kasir: user.email, shiftId: activeShift, diskonItem: totalDiskonItem, diskonGlobal: totalDiskonGlobal };
+      const payload = { items: cart, subtotal, diskon: totalDiskonItem + totalDiskonGlobal, total: totalBayar, metode, uangDiterima: uang, kembalian: kembali, kasir: user.nama || user.email, shiftId: activeShift, diskonItem: totalDiskonItem, diskonGlobal: totalDiskonGlobal };
       const res = await apiFetch("simpanTransaksi", { data: payload });
       if (res.success) {
         clearCart(); setDiskonGlobal(""); setItemDiscounts({}); setCartOpen(false);
