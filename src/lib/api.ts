@@ -1,45 +1,36 @@
-const API_URL = process.env.APPSCRIPT_URL || process.env.APPSCRIPT_URL || "";
-const SECRET = process.env.APPSCRIPT_SECRET || process.env.APPSCRIPT_SECRET || "";
-
 export const apiFetch = async (action: string, payload: any = {}) => {
-  if (!API_URL) {
-    console.error("❌ APPSCRIPT_URL belum diset di Environment Variables Vercel!");
-    throw new Error("API URL not configured. Set APPSCRIPT_URL in Vercel Environment Variables.");
-  }
-
   const data = {
     action,
-    secret: SECRET,
     ...payload
   };
 
   try {
-    const response = await fetch(API_URL, {
+    const response = await fetch("/api/proxy", {
       method: "POST",
       body: JSON.stringify(data),
       headers: {
-        "Content-Type": "text/plain;charset=utf-8",
+        "Content-Type": "application/json",
       },
     });
 
     if (!response.ok) {
-      console.error(`API HTTP Error: ${response.status} ${response.statusText}`);
+      if (response.status === 401) {
+        // Unauthorized, maybe clear local storage and redirect to login
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("wnb-kasir-storage");
+          window.location.href = "/login";
+        }
+      }
       throw new Error(`HTTP ${response.status}`);
     }
 
-    const text = await response.text();
-    try {
-      const parsed = JSON.parse(text);
-      if (action === "getData" && parsed.success) {
-        if (typeof window !== "undefined") {
-          localStorage.setItem("wnb_getData_cache", JSON.stringify(parsed));
-        }
+    const parsed = await response.json();
+    if (action === "getData" && parsed.success) {
+      if (typeof window !== "undefined") {
+        localStorage.setItem("wnb_getData_cache", JSON.stringify(parsed));
       }
-      return parsed;
-    } catch {
-      console.error("API returned non-JSON:", text.substring(0, 200));
-      throw new Error("Server returned invalid response");
     }
+    return parsed;
   } catch (error: any) {
     if (error.name === "TypeError" && error.message.includes("fetch")) {
       // Offline / Network Error

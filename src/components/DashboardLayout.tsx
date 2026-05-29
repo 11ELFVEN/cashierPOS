@@ -74,7 +74,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <p className="text-xs font-black text-white truncate">{user?.nama || "Kasir"}</p>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{user?.role || "Staff"}</p>
           </div>
-          <button onClick={() => logout()}
+          <button onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); logout(); }}
             className="w-8 h-8 bg-slate-600 text-red-400 rounded-full flex items-center justify-center hover:bg-red-500/20 hover:text-red-300 transition-all shrink-0" title="Logout">
             <LogOut className="w-4 h-4" />
           </button>

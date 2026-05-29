@@ -38,7 +38,15 @@ export default function LoginPage() {
     setLoading(true); setError("");
     try {
       const res = await apiFetch("verifyOTP", { email, otp });
-      if (res.success) { useAppStore.getState().setUser(res.user); router.push("/"); }
+      if (res.success) { 
+        await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user: res.user })
+        });
+        useAppStore.getState().setUser(res.user); 
+        router.push("/"); 
+      }
       else setError(res.message);
     } catch { setError("Gagal terhubung ke server"); }
     finally { setLoading(false); }
