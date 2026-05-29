@@ -14,6 +14,7 @@ export default function DashboardPage() {
   const user = useAppStore(s => s.user);
   const [loading, setLoading] = useState(true);
   const [reports, setReports] = useState<any[]>([]);
+  const [filterDate, setFilterDate] = useState("Bulan Ini");
   
   useEffect(() => {
     if (user?.role === "Admin") fetchReports();
@@ -22,9 +23,9 @@ export default function DashboardPage() {
 
   const fetchReports = async () => {
     try {
-      const res = await apiFetch("getLaporan", { email: user?.email });
-      if (res.success) {
-        setReports(res.data);
+      const res = await apiFetch("getReports");
+      if (res.success && res.data?.sales?.length > 1) {
+        setReports(res.data.sales.slice(1));
       }
     } catch (e) {
       console.error(e);
@@ -51,16 +52,41 @@ export default function DashboardPage() {
     );
   }
 
+  const filteredReports = reports.filter(r => {
+    if (r[11] === 'VOID') return false;
+    try {
+      const d = new Date(r[0]);
+      if (isNaN(d.getTime())) return false;
+      const todayDate = new Date();
+      const tDate = d.toLocaleDateString("id-ID");
+      
+      if (filterDate === "Hari Ini") return tDate === todayDate.toLocaleDateString("id-ID");
+      if (filterDate === "Kemarin") {
+        const yest = new Date(todayDate);
+        yest.setDate(yest.getDate() - 1);
+        return tDate === yest.toLocaleDateString("id-ID");
+      }
+      if (filterDate === "Minggu Ini") {
+        const firstDay = new Date(todayDate.setDate(todayDate.getDate() - todayDate.getDay() + 1));
+        return d >= firstDay;
+      }
+      if (filterDate === "Bulan Ini") {
+        return d.getMonth() === new Date().getMonth() && d.getFullYear() === new Date().getFullYear();
+      }
+      return true;
+    } catch { return false; }
+  });
+
   // 1. Calculate Summary (Omzet, Transaksi) for current vs last month (simplified)
-  const totalOmzet = reports.reduce((sum, r) => sum + Number(r[7]), 0);
-  const totalTransaksi = reports.length;
+  const totalOmzet = filteredReports.reduce((sum, r) => sum + Number(r[5] || 0), 0);
+  const totalTransaksi = filteredReports.length;
   
   // 2. Omzet per hari (Last 7 days or all time grouped by date)
   const salesByDate: Record<string, number> = {};
-  reports.forEach(r => {
-    const rawDate = r[1]; // Format DD/MM/YYYY HH:MM:SS
-    const dateOnly = rawDate.split(" ")[0];
-    salesByDate[dateOnly] = (salesByDate[dateOnly] || 0) + Number(r[7]);
+  filteredReports.forEach(r => {
+    const rawDate = r[0] || ""; 
+    const dateOnly = rawDate.split(" ")[0] || "Unknown";
+    salesByDate[dateOnly] = (salesByDate[dateOnly] || 0) + Number(r[5] || 0);
   });
   
   const chartData = Object.keys(salesByDate).map(date => ({
@@ -70,9 +96,9 @@ export default function DashboardPage() {
 
   // 3. Best selling products
   const productCount: Record<string, number> = {};
-  reports.forEach(r => {
+  filteredReports.forEach(r => {
     try {
-      const items = JSON.parse(r[4] || "[]");
+      const items = JSON.parse(r[15] || "[]");
       items.forEach((i: any) => {
         productCount[i.name] = (productCount[i.name] || 0) + Number(i.qty);
       });
@@ -87,9 +113,9 @@ export default function DashboardPage() {
   // 4. Payment Methods
   let cash = 0;
   let qris = 0;
-  reports.forEach(r => {
-    if (r[8] === "Cash") cash += Number(r[7]);
-    else qris += Number(r[7]);
+  filteredReports.forEach(r => {
+    if (r[6] === "Cash") cash += Number(r[5] || 0);
+    else qris += Number(r[5] || 0);
   });
   const paymentData = [
     { name: "Cash", value: cash, color: "#10b981" },
@@ -99,13 +125,20 @@ export default function DashboardPage() {
   return (
     <DashboardLayout>
       <div className="p-4 lg:p-8 w-full h-full overflow-y-auto space-y-6">
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h1 className="text-xl lg:text-2xl font-black text-slate-800 flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-[#EF3924]" /> Dashboard (Admin)
             </h1>
             <p className="text-slate-500 text-xs font-medium mt-1">Ringkasan performa penjualan warung Anda.</p>
           </div>
+          <select 
+            value={filterDate} 
+            onChange={e => setFilterDate(e.target.value)}
+            className="bg-white border border-slate-200 text-sm font-bold text-slate-700 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#EF3924] shadow-sm cursor-pointer"
+          >
+            {["Hari Ini", "Kemarin", "Minggu Ini", "Bulan Ini", "Semua Waktu"].map(o => <option key={o} value={o}>{o}</option>)}
+          </select>
         </div>
 
         {/* Summary Cards */}
