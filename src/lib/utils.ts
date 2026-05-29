@@ -29,7 +29,7 @@ export const compressImage = (base64: string, maxW = 600, quality = 0.6): Promis
       if (w > maxW) { h = (maxW / w) * h; w = maxW; }
       c.width = w; c.height = h;
       c.getContext("2d")!.drawImage(img, 0, 0, w, h);
-      resolve(c.toDataURL("image/jpeg", quality));
+      resolve(c.toDataURL("image/png"));
     };
     img.src = base64;
   });
