@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { apiFetch } from "@/lib/api";
-import { swalHtml } from "@/lib/utils";
+import { swalHtml, swalError } from "@/lib/utils";
+import Swal from "sweetalert2";
 import { Loader2, TrendingUp, Printer, Banknote, CreditCard, AlertTriangle, Clock } from "lucide-react";
 
 export default function ReportsPage() {
