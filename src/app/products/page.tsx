@@ -5,7 +5,7 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { swalSuccess, swalError, swalConfirm, compressImage } from "@/lib/utils";
-import { Loader2, Package, Plus, Edit, Trash2, X, Upload, Star, Archive, ChefHat } from "lucide-react";
+import { Loader2, Package, Plus, Edit, Trash2, X, Upload, Star, Archive, ChefHat, Search } from "lucide-react";
 
 const CATEGORIES = ["Makanan", "Minuman", "Cemilan", "Sayur", "Lauk", "Paket"];
 
@@ -19,6 +19,8 @@ export default function ProductsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterCategory, setFilterCategory] = useState("Semua");
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { fetchData(); }, []);
@@ -70,12 +72,31 @@ export default function ProductsPage() {
 
   const fRp = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
+  const filteredItems = items.filter(item => {
+    const matchCat = filterCategory === "Semua" || item.category === filterCategory;
+    const matchSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
   return (
     <DashboardLayout>
       <div className="p-4 lg:p-8 w-full h-full overflow-y-auto">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-xl lg:text-2xl font-black text-slate-800 flex items-center gap-2"><Package className="w-5 h-5 text-[#EF3924]" /> Menu Editor</h1>
           <button onClick={() => openModal()} className="bg-[#EF3924] text-white px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 hover:brightness-110 shadow-lg shadow-[#EF3924]/20 text-sm"><Plus className="w-4 h-4" /> Tambah</button>
+        </div>
+
+        <div className="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex flex-col sm:flex-row gap-3 mb-6">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input type="text" placeholder="Cari menu..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700 focus:outline-none focus:border-[#EF3924]" />
+          </div>
+          <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}
+            className="w-full sm:w-48 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700 focus:outline-none focus:border-[#EF3924]">
+            <option value="Semua">Semua Kategori</option>
+            {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
         </div>
 
         {loading ? <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#EF3924]" /></div> : (
@@ -85,7 +106,7 @@ export default function ProductsPage() {
                 <tr><th className="px-3 py-3">Foto</th><th className="px-3 py-3">Nama</th><th className="px-3 py-3">Kategori</th><th className="px-3 py-3">Harga</th><th className="px-3 py-3">Status</th><th className="px-3 py-3 text-right">Aksi</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-50 font-medium text-slate-600">
-                {items.map((item, i) => (
+                {filteredItems.map((item, i) => (
                   <tr key={i} className="hover:bg-slate-50">
                     <td className="px-3 py-2">
                       {item.image ? <div className="w-9 h-9 rounded-lg overflow-hidden border border-slate-100"><img src={item.image} alt="" className="w-full h-full object-cover" /></div>
@@ -107,7 +128,7 @@ export default function ProductsPage() {
                     </td>
                   </tr>
                 ))}
-                {items.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-400 text-sm">Belum ada produk.</td></tr>}
+                {filteredItems.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-400 text-sm">{items.length === 0 ? "Belum ada produk." : "Menu tidak ditemukan."}</td></tr>}
               </tbody>
             </table>
           </div>
