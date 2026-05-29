@@ -137,13 +137,36 @@ export default function POSPage() {
       const res = await apiFetch("simpanTransaksi", { data: payload });
       if (res.success) {
         const waktu = new Date().toLocaleDateString("id-ID") + " " + new Date().toLocaleTimeString("id-ID");
-        const printText = `WNB KASIR\n${res.idTrx}\nKasir: ${user.nama || user.email}\n${waktu}\n${cart.map(i => `${i.name} x${i.qty}`).join("\n")}\nTotal: ${formatRp(totalBayar)}\nBayar: ${formatRp(uang)}\nKembali: ${formatRp(kembali)}\nTerima Kasih!`;
+        const shopName = warungConfig?.name || "WNB KASIR";
+        const printText = `${shopName}\n${res.idTrx}\nKasir: ${user.nama || user.email}\n${waktu}\n${cart.map(i => `${i.name} x${i.qty}`).join("\n")}\nTotal: ${formatRp(totalBayar)}\nBayar: ${formatRp(uang)}\nKembali: ${formatRp(kembali)}\nTerima Kasih!`;
         
+        const previewHtml = `
+          <div style="background:#f8fafc; padding:15px; border-radius:12px; margin-bottom:10px;">
+            <div style="background:#fff; padding:15px; border:1px dashed #cbd5e1; border-radius:8px; font-family:monospace; font-size:12px; color:#334155; line-height:1.4;">
+              <div style="text-align:center; margin-bottom:10px;">
+                <b style="font-size:14px; color:#0f172a;">${shopName}</b><br/>
+                ${waktu}<br/>
+                Kasir: ${user.nama || user.email}<br/>
+                ${res.idTrx}
+              </div>
+              <div style="border-top:1px dashed #cbd5e1; border-bottom:1px dashed #cbd5e1; padding:8px 0; margin:8px 0; text-align:left;">
+                ${cart.map(i => `<div style="display:flex; justify-content:space-between;"><span>${i.name} x${i.qty}</span></div>`).join("")}
+              </div>
+              <div style="text-align:right;">
+                Total: <b>${formatRp(totalBayar)}</b><br/>
+                Bayar (${metode}): ${formatRp(uang)}<br/>
+                Kembali: ${formatRp(kembali)}
+              </div>
+              <div style="text-align:center; margin-top:10px;">Terima Kasih!</div>
+            </div>
+          </div>
+        `;
+
         clearCart(); setDiskonGlobal(""); setItemDiscounts({}); setCartOpen(false);
         const result = await Swal.fire({ 
           icon: "success", 
           title: "Transaksi Berhasil!", 
-          html: `<div style="text-align:left"><b>ID:</b> ${res.idTrx}<br><b>Total:</b> ${formatRp(totalBayar)}<br><b>Bayar (${metode}):</b> ${formatRp(uang)}${kembali > 0 ? `<br><b style="color:#EF3924;font-size:1.2em">Kembalian: ${formatRp(kembali)}</b>` : ''}</div>`, 
+          html: previewHtml, 
           showCancelButton: true,
           confirmButtonColor: "#EF3924", 
           cancelButtonColor: "#94a3b8",

@@ -64,10 +64,32 @@ export default function ReportsPage() {
       const res = await apiFetch("getTransaction", { idTrx });
       if (res.success && res.data) {
         const t = `WNB KASIR\n${idTrx}\nKasir: ${res.data["Kasir"]}\n${res.data["Timestamp"]}\n${res.data.cartItems?.map((i: any) => `${i.name} x${i.qty}`).join("\n")}\nTotal: ${fRp(Number(res.data["Total Bayar"]))}\nTerima Kasih!`;
+        
+        const previewHtml = `
+          <div style="background:#f8fafc; padding:15px; border-radius:12px; margin-bottom:10px;">
+            <div style="background:#fff; padding:15px; border:1px dashed #cbd5e1; border-radius:8px; font-family:monospace; font-size:12px; color:#334155; line-height:1.4;">
+              <div style="text-align:center; margin-bottom:10px;">
+                <b style="font-size:14px; color:#0f172a;">WNB KASIR</b><br/>
+                ${res.data["Timestamp"]}<br/>
+                Kasir: ${res.data["Kasir"]}<br/>
+                ${idTrx}
+              </div>
+              <div style="border-top:1px dashed #cbd5e1; border-bottom:1px dashed #cbd5e1; padding:8px 0; margin:8px 0; text-align:left;">
+                ${res.data.cartItems?.map((i: any) => `<div style="display:flex; justify-content:space-between;"><span>${i.name} x${i.qty}</span></div>`).join("") || "<i>-</i>"}
+              </div>
+              <div style="text-align:right;">
+                Total: <b>${fRp(Number(res.data["Total Bayar"]))}</b><br/>
+                Bayar (${res.data["Metode"] || "Tunai"}): ${fRp(Number(res.data["Uang Diterima"] || res.data["Total Bayar"]))}<br/>
+                Kembali: ${fRp(Number(res.data["Kembalian"] || 0))}
+              </div>
+              <div style="text-align:center; margin-top:10px;">Terima Kasih!</div>
+            </div>
+          </div>
+        `;
+
         const result = await Swal.fire({
           title: "Struk Siap Dicetak",
-          text: `ID: ${idTrx}`,
-          icon: "info",
+          html: previewHtml,
           showCancelButton: true,
           confirmButtonColor: "#EF3924",
           cancelButtonColor: "#94a3b8",
