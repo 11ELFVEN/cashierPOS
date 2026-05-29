@@ -104,6 +104,11 @@ export default function DashboardPage() {
     omzet: salesByDate[date]
   })).slice(-14); // Last 14 days
 
+  if (chartData.length === 1) {
+    chartData.unshift({ date: "-", omzet: 0 });
+    chartData.push({ date: " ", omzet: 0 });
+  }
+
   // 3. Best selling products
   const productCount: Record<string, number> = {};
   filteredReports.forEach(r => {
