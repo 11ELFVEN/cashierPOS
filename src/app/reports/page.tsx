@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
-import { swalHtml, swalError, swalSuccess, swalConfirm } from "@/lib/utils";
+import { swalHtml, swalError, swalSuccess, swalConfirm, parseDateStr } from "@/lib/utils";
 import Swal from "sweetalert2";
 import { Loader2, TrendingUp, Printer, Banknote, CreditCard, AlertTriangle, Clock, XCircle, Download, Calendar } from "lucide-react";
 import ExcelJS from "exceljs";
@@ -42,7 +42,8 @@ export default function ReportsPage() {
   
   const filteredSales = sales.filter(s => {
     try {
-      const d = new Date(s["Timestamp"]);
+      const d = parseDateStr(s["Timestamp"]);
+      if (isNaN(d.getTime())) return false;
       const tDate = d.toLocaleDateString("id-ID");
       const todayDate = new Date();
       
@@ -112,7 +113,8 @@ export default function ReportsPage() {
 
   const formatTime = (ts: string) => {
     try {
-      const d = new Date(ts);
+      const d = parseDateStr(ts);
+      if (isNaN(d.getTime())) return ts;
       return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) + " " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     } catch { return ts; }
   };

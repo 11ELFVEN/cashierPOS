@@ -34,3 +34,28 @@ export const compressImage = (base64: string, maxW = 600, quality = 0.6): Promis
     img.src = base64;
   });
 };
+
+export const parseDateStr = (ts: string | number | Date): Date => {
+  if (!ts) return new Date("invalid");
+  if (ts instanceof Date) return ts;
+  let s = ts.toString().trim();
+  
+  if (s.includes("T")) return new Date(s);
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return new Date(s.replace(" ", "T"));
+  
+  const mmap: any = { jan: '01', feb: '02', mar: '03', apr: '04', mei: '05', jun: '06', jul: '07', agu: '08', sep: '09', okt: '10', nov: '11', des: '12' };
+  s = s.replace(/[a-zA-Z]+/g, (match) => {
+    const m = match.toLowerCase();
+    return mmap[m] || mmap[m.substring(0,3)] || match;
+  });
+  s = s.replace(/\./g, ":");
+  
+  const p = s.split(/\s+/);
+  if (p.length >= 4 && p[0].length <= 2) {
+    let time = p[3];
+    if (time.split(":").length === 2) time += ":00";
+    return new Date(`${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}T${time}`);
+  }
+  
+  return new Date(ts);
+};

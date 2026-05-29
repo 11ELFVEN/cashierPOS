@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
+import { parseDateStr } from "@/lib/utils";
 import { Loader2, TrendingUp, Package, Banknote, Calendar as CalendarIcon, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
@@ -55,7 +56,7 @@ export default function DashboardPage() {
   const filteredReports = reports.filter(r => {
     if (r[11] === 'VOID') return false;
     try {
-      const d = new Date(r[0]);
+      const d = parseDateStr(r[0]);
       if (isNaN(d.getTime())) return false;
       const todayDate = new Date();
       const tDate = d.toLocaleDateString("id-ID");
@@ -84,9 +85,12 @@ export default function DashboardPage() {
   // 2. Omzet per hari (Last 7 days or all time grouped by date)
   const salesByDate: Record<string, number> = {};
   filteredReports.forEach(r => {
-    const rawDate = r[0] || ""; 
-    const dateOnly = rawDate.split(" ")[0] || "Unknown";
-    salesByDate[dateOnly] = (salesByDate[dateOnly] || 0) + Number(r[5] || 0);
+    const rawDate = r[0] || "";
+    const d = parseDateStr(rawDate);
+    if (!isNaN(d.getTime())) {
+      const dateOnly = d.toLocaleDateString("id-ID", { day: '2-digit', month: 'short' });
+      salesByDate[dateOnly] = (salesByDate[dateOnly] || 0) + Number(r[5] || 0);
+    }
   });
   
   const chartData = Object.keys(salesByDate).map(date => ({
@@ -98,10 +102,23 @@ export default function DashboardPage() {
   const productCount: Record<string, number> = {};
   filteredReports.forEach(r => {
     try {
-      const items = JSON.parse(r[15] || "[]");
-      items.forEach((i: any) => {
-        productCount[i.name] = (productCount[i.name] || 0) + Number(i.qty);
-      });
+      if (r[15] && r[15].startsWith("[")) {
+        const items = JSON.parse(r[15]);
+        items.forEach((i: any) => {
+          productCount[i.name] = (productCount[i.name] || 0) + Number(i.qty);
+        });
+      } else if (r[2]) {
+        // Fallback for older transactions: "Nasi Goreng (2x), Es Teh (1x)"
+        const itemsText = r[2].toString().split(",");
+        itemsText.forEach((it: string) => {
+          const match = it.match(/(.+?)\s*\((\d+)x\)/);
+          if (match) {
+            const name = match[1].trim();
+            const qty = Number(match[2]);
+            productCount[name] = (productCount[name] || 0) + qty;
+          }
+        });
+      }
     } catch {}
   });
 
