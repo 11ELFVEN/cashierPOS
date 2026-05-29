@@ -1,10 +1,10 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppStore } from "@/lib/store";
-import { ShoppingCart, FileText, Settings, Package, LogOut, Utensils, Menu, X } from "lucide-react";
+import { ShoppingCart, FileText, Settings, Package, LogOut, Utensils, Menu, X, BarChart3, WifiOff } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -17,8 +17,24 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     { label: "Point of Sales", href: "/", icon: ShoppingCart },
     { label: "Laporan", href: "/reports", icon: FileText },
     { label: "Menu Editor", href: "/products", icon: Package },
-    { label: "Pengaturan", href: "/settings", icon: Settings },
   ];
+  if (user?.role === "Admin") {
+    navItems.splice(1, 0, { label: "Dashboard", href: "/dashboard", icon: BarChart3 });
+  }
+  navItems.push({ label: "Pengaturan", href: "/settings", icon: Settings });
+
+  const [isOffline, setIsOffline] = useState(!navigator.onLine);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   const SidebarContent = () => (
     <>
@@ -81,10 +97,18 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <SidebarContent />
       </aside>
 
-      {/* Main */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        {/* Mobile top bar */}
-        <div className="h-14 bg-white border-b border-slate-200 flex items-center px-4 md:hidden shrink-0">
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col h-screen overflow-hidden bg-slate-50 relative">
+        {/* Offline Banner */}
+        {isOffline && (
+          <div className="bg-red-500 text-white text-[10px] sm:text-xs font-bold py-1.5 px-4 flex items-center justify-center gap-2 z-50">
+            <WifiOff className="w-3.5 h-3.5" />
+            <span>Koneksi terputus. Anda dalam Mode Offline. Transaksi akan disimpan otomatis.</span>
+          </div>
+        )}
+        
+        {/* Mobile Header */}
+        <div className="lg:hidden h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 shrink-0">
           <button onClick={() => setSidebarOpen(true)} className="text-slate-600 mr-3">
             <Menu className="w-6 h-6" />
           </button>

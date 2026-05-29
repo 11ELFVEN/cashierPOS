@@ -29,12 +29,31 @@ export const apiFetch = async (action: string, payload: any = {}) => {
 
     const text = await response.text();
     try {
-      return JSON.parse(text);
+      const parsed = JSON.parse(text);
+      if (action === "getData" && parsed.success) {
+        if (typeof window !== "undefined") {
+          localStorage.setItem("wnb_getData_cache", JSON.stringify(parsed));
+        }
+      }
+      return parsed;
     } catch {
       console.error("API returned non-JSON:", text.substring(0, 200));
       throw new Error("Server returned invalid response");
     }
   } catch (error: any) {
+    if (error.name === "TypeError" && error.message.includes("fetch")) {
+      // Offline / Network Error
+      if (action === "getData") {
+        if (typeof window !== "undefined") {
+          const cached = localStorage.getItem("wnb_getData_cache");
+          if (cached) {
+            console.log("Offline Mode: Using cached getData");
+            return JSON.parse(cached);
+          }
+        }
+      }
+      return { success: false, isOffline: true, message: "Koneksi terputus. Anda dalam mode offline." };
+    }
     console.error(`API Error [${action}]:`, error?.message || error);
     throw error;
   }

@@ -7,13 +7,12 @@ import { useAppStore } from "@/lib/store";
 import { swalSuccess, swalError, swalConfirm, compressImage } from "@/lib/utils";
 import { Loader2, Package, Plus, Edit, Trash2, X, Upload, Star, Archive, ChefHat, Search } from "lucide-react";
 
-const CATEGORIES = ["Makanan", "Minuman", "Cemilan", "Sayur", "Lauk", "Paket"];
-
 const emptyForm = { name: "", price: "", category: "Makanan", available: true, bestSeller: false, isPackage: false, packageDetails: "", imageBase64: "", previewImage: "", image: "" };
 
 export default function ProductsPage() {
   const user = useAppStore(s => s.user);
   const [items, setItems] = useState<any[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,7 +26,13 @@ export default function ProductsPage() {
 
   const fetchData = async () => {
     setLoading(true);
-    try { const res = await apiFetch("getData"); if (res.success) setItems(res.data.items); } catch {}
+    try { 
+      const res = await apiFetch("getData"); 
+      if (res.success) {
+        setItems(res.data.items);
+        setCategories(res.data.categories?.filter((c: string) => c !== "Semua") || []);
+      }
+    } catch {}
     finally { setLoading(false); }
   };
 
@@ -95,7 +100,7 @@ export default function ProductsPage() {
           <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}
             className="w-full sm:w-48 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700 focus:outline-none focus:border-[#EF3924]">
             <option value="Semua">Semua Kategori</option>
-            {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+            {categories.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
 
@@ -158,11 +163,14 @@ export default function ProductsPage() {
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1 block">Harga</label>
                   <input required type="number" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 font-bold text-sm text-slate-700 focus:outline-none focus:border-[#EF3924]" />
                 </div>
-                <div>
+                <div className="col-span-2">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1 block">Kategori</label>
-                  <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 font-bold text-sm text-slate-700 focus:outline-none focus:border-[#EF3924]">
-                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
+                  <div className="flex flex-wrap gap-1 mb-2">
+                    {categories.map(c => (
+                      <button type="button" key={c} onClick={() => setForm({ ...form, category: c })} className={`px-2 py-1 rounded text-[10px] font-bold ${form.category === c ? 'bg-[#EF3924] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{c}</button>
+                    ))}
+                  </div>
+                  <input type="text" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="Ketik kategori baru..." required className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 font-bold text-sm text-slate-700 focus:outline-none focus:border-[#EF3924]" />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2">

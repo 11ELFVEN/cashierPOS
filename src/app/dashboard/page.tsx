@@ -1,0 +1,210 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import DashboardLayout from "@/components/DashboardLayout";
+import { apiFetch } from "@/lib/api";
+import { useAppStore } from "@/lib/store";
+import { Loader2, TrendingUp, Package, Banknote, Calendar as CalendarIcon, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import {
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
+  BarChart, Bar, Legend, PieChart, Pie, Cell
+} from "recharts";
+
+export default function DashboardPage() {
+  const user = useAppStore(s => s.user);
+  const [loading, setLoading] = useState(true);
+  const [reports, setReports] = useState<any[]>([]);
+  
+  useEffect(() => {
+    if (user?.role === "Admin") fetchReports();
+    else setLoading(false);
+  }, [user]);
+
+  const fetchReports = async () => {
+    try {
+      const res = await apiFetch("getLaporan", { email: user?.email });
+      if (res.success) {
+        setReports(res.data);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fRp = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
+
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center h-full"><Loader2 className="w-8 h-8 animate-spin text-[#EF3924]" /></div>
+      </DashboardLayout>
+    );
+  }
+
+  if (user?.role !== "Admin") {
+    return (
+      <DashboardLayout>
+        <div className="p-8 text-center text-slate-500 font-bold">Hanya Admin yang dapat mengakses Dashboard.</div>
+      </DashboardLayout>
+    );
+  }
+
+  // 1. Calculate Summary (Omzet, Transaksi) for current vs last month (simplified)
+  const totalOmzet = reports.reduce((sum, r) => sum + Number(r[7]), 0);
+  const totalTransaksi = reports.length;
+  
+  // 2. Omzet per hari (Last 7 days or all time grouped by date)
+  const salesByDate: Record<string, number> = {};
+  reports.forEach(r => {
+    const rawDate = r[1]; // Format DD/MM/YYYY HH:MM:SS
+    const dateOnly = rawDate.split(" ")[0];
+    salesByDate[dateOnly] = (salesByDate[dateOnly] || 0) + Number(r[7]);
+  });
+  
+  const chartData = Object.keys(salesByDate).map(date => ({
+    date,
+    omzet: salesByDate[date]
+  })).slice(-14); // Last 14 days
+
+  // 3. Best selling products
+  const productCount: Record<string, number> = {};
+  reports.forEach(r => {
+    try {
+      const items = JSON.parse(r[4] || "[]");
+      items.forEach((i: any) => {
+        productCount[i.name] = (productCount[i.name] || 0) + Number(i.qty);
+      });
+    } catch {}
+  });
+
+  const bestSellers = Object.keys(productCount)
+    .map(name => ({ name, qty: productCount[name] }))
+    .sort((a, b) => b.qty - a.qty)
+    .slice(0, 5);
+
+  // 4. Payment Methods
+  let cash = 0;
+  let qris = 0;
+  reports.forEach(r => {
+    if (r[8] === "Cash") cash += Number(r[7]);
+    else qris += Number(r[7]);
+  });
+  const paymentData = [
+    { name: "Cash", value: cash, color: "#10b981" },
+    { name: "QRIS", value: qris, color: "#3b82f6" }
+  ];
+
+  return (
+    <DashboardLayout>
+      <div className="p-4 lg:p-8 w-full h-full overflow-y-auto space-y-6">
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-xl lg:text-2xl font-black text-slate-800 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-[#EF3924]" /> Dashboard (Admin)
+            </h1>
+            <p className="text-slate-500 text-xs font-medium mt-1">Ringkasan performa penjualan warung Anda.</p>
+          </div>
+        </div>
+
+        {/* Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+            <div className="w-12 h-12 bg-green-50 rounded-xl flex items-center justify-center text-green-500 shrink-0"><Banknote className="w-6 h-6" /></div>
+            <div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Omzet</p>
+              <p className="text-lg font-black text-slate-800">{fRp(totalOmzet)}</p>
+            </div>
+          </div>
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+            <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-500 shrink-0"><CalendarIcon className="w-6 h-6" /></div>
+            <div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Total Transaksi</p>
+              <p className="text-lg font-black text-slate-800">{totalTransaksi}</p>
+            </div>
+          </div>
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+            <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-500 shrink-0"><Package className="w-6 h-6" /></div>
+            <div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Produk Terjual</p>
+              <p className="text-lg font-black text-slate-800">{Object.values(productCount).reduce((a, b) => a + b, 0)}</p>
+            </div>
+          </div>
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+            <div className="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center text-purple-500 shrink-0"><TrendingUp className="w-6 h-6" /></div>
+            <div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Rata-rata Order</p>
+              <p className="text-lg font-black text-slate-800">{fRp(totalTransaksi > 0 ? Math.round(totalOmzet / totalTransaksi) : 0)}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Chart */}
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-2">
+            <h3 className="text-sm font-black text-slate-800 mb-4">Tren Omzet Harian</h3>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorOmzet" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#EF3924" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="#EF3924" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={(val) => \`Rp \${val/1000}k\`} />
+                  <RechartsTooltip formatter={(val: number) => fRp(val)} labelStyle={{ fontSize: 12, fontWeight: 'bold' }} contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+                  <Area type="monotone" dataKey="omzet" stroke="#EF3924" strokeWidth={3} fillOpacity={1} fill="url(#colorOmzet)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Payment Pie Chart */}
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+            <h3 className="text-sm font-black text-slate-800 mb-4">Metode Pembayaran</h3>
+            <div className="h-64 relative">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={paymentData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
+                    {paymentData.map((entry, index) => (
+                      <Cell key={\`cell-\${index}\`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <RechartsTooltip formatter={(val: number) => fRp(val)} />
+                  <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px', fontWeight: 'bold' }}/>
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-10">
+          {/* Best Sellers */}
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+            <h3 className="text-sm font-black text-slate-800 mb-4 flex items-center gap-2"><StarIcon /> 5 Produk Terlaris</h3>
+            <div className="space-y-3">
+              {bestSellers.map((item, i) => (
+                <div key={item.name} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-white shadow-sm flex items-center justify-center font-black text-slate-400 text-xs">{i+1}</div>
+                    <span className="font-bold text-slate-700 text-sm">{item.name}</span>
+                  </div>
+                  <span className="font-black text-[#EF3924] bg-[#EF3924]/10 px-2.5 py-1 rounded-lg text-xs">{item.qty} Terjual</span>
+                </div>
+              ))}
+              {bestSellers.length === 0 && <div className="text-center text-slate-400 py-4 text-xs font-bold">Belum ada data</div>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}
+
+function StarIcon() {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-amber-500"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>;
+}

@@ -16,7 +16,7 @@ import {
 
 export default function POSPage() {
   const router = useRouter();
-  const { user, cart, addToCart, removeFromCart, updateQty, clearCart, setWarungConfig, warungConfig, activeShift, setActiveShift } = useAppStore();
+  const { user, cart, addToCart, removeFromCart, updateQty, clearCart, setWarungConfig, warungConfig, activeShift, setActiveShift, offlineQueue, addOfflineTransaction, removeOfflineTransaction } = useAppStore();
   const [mounted, setMounted] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState("");
@@ -30,6 +30,7 @@ export default function POSPage() {
   const [diskonGlobalType, setDiskonGlobalType] = useState<"flat" | "persen">("flat");
   const [itemDiscounts, setItemDiscounts] = useState<Record<string | number, { amount: string; type: "flat" | "persen" }>>({});
   const [editingDiscount, setEditingDiscount] = useState<string | number | null>(null);
+  const [catatan, setCatatan] = useState("");
   const [cartOpen, setCartOpen] = useState(false); // Mobile cart toggle
 
   useEffect(() => { setMounted(true); }, []);
@@ -37,6 +38,27 @@ export default function POSPage() {
     if (mounted && !user) router.push("/login");
     else if (mounted && user) fetchData();
   }, [user, mounted]);
+
+  useEffect(() => {
+    const handleOnline = async () => {
+      if (offlineQueue.length > 0 && user) {
+        swalInfo("Syncing", `Mengunggah ${offlineQueue.length} transaksi offline...`);
+        let count = 0;
+        for (const trx of offlineQueue) {
+          try {
+            const res = await apiFetch("simpanTransaksi", { data: trx });
+            if (res.success) {
+              removeOfflineTransaction(trx.idTrx);
+              count++;
+            }
+          } catch {}
+        }
+        if (count > 0) swalSuccess("Sinkronisasi Selesai", `${count} transaksi berhasil diunggah.`);
+      }
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, [offlineQueue, user]);
 
   const fetchData = async () => {
     setDataError("");
@@ -134,9 +156,18 @@ export default function POSPage() {
   const processPayment = async (metode: string, uang: number, kembali: number) => {
     setProcessing(true);
     try {
-      const payload = { items: cart, subtotal, diskon: totalDiskonItem + totalDiskonGlobal, total: totalBayar, metode, uangDiterima: uang, kembalian: kembali, kasir: user.nama || user.email, shiftId: activeShift, diskonItem: totalDiskonItem, diskonGlobal: totalDiskonGlobal };
+      const payload: any = { items: cart, subtotal, diskon: totalDiskonItem + totalDiskonGlobal, total: totalBayar, metode, uangDiterima: uang, kembalian: kembali, kasir: user.nama || user.email, shiftId: activeShift, diskonItem: totalDiskonItem, diskonGlobal: totalDiskonGlobal, catatan };
       const res = await apiFetch("simpanTransaksi", { data: payload });
-      if (res.success) {
+      if (res.success || res.isOffline) {
+        if (res.isOffline) {
+          payload.idTrx = `OFF-${Date.now()}`;
+          payload.waktu = new Date().toISOString();
+          addOfflineTransaction(payload);
+          Swal.fire({ title: "Disimpan Offline", text: "Transaksi disimpan lokal & akan diunggah saat online.", icon: "info", confirmButtonColor: "#EF3924", timer: 2000 });
+        }
+        clearCart();
+        setCatatan("");
+        const idTransaksi = res.isOffline ? payload.idTrx : res.idTrx;
         const waktu = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) + " " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
         const shopName = warungConfig?.name || "WNB KASIR";
         const kasirName = user.nama || user.email;
@@ -149,7 +180,9 @@ export default function POSPage() {
           return line;
         }).join("\n");
         
-        const printText = `${shopName}\n${"=".repeat(32)}\n${waktu}\nKasir: ${kasirName}\nNo: ${res.idTrx}\n${"-".repeat(32)}\n${itemLines}\n${"-".repeat(32)}\nSubtotal: ${formatRp(subtotal)}${totalDiskonItem > 0 ? `\nDiskon Item: -${formatRp(totalDiskonItem)}` : ""}${totalDiskonGlobal > 0 ? `\nDiskon Global: -${formatRp(totalDiskonGlobal)}` : ""}\nTOTAL: ${formatRp(totalBayar)}\n${"-".repeat(32)}\nBayar (${metode}): ${formatRp(uang)}${kembali > 0 ? `\nKembali: ${formatRp(kembali)}` : ""}\n${"=".repeat(32)}\n${warungConfig?.footer || "Terima Kasih!"}`;
+        let printText = `${shopName}\n${"=".repeat(32)}\n${waktu}\nKasir: ${kasirName}\nNo: ${idTransaksi}\n${"-".repeat(32)}\n${itemLines}\n${"-".repeat(32)}\nSubtotal: ${formatRp(subtotal)}${totalDiskonItem > 0 ? `\nDiskon Item: -${formatRp(totalDiskonItem)}` : ""}${totalDiskonGlobal > 0 ? `\nDiskon Global: -${formatRp(totalDiskonGlobal)}` : ""}\nTOTAL: ${formatRp(totalBayar)}\n${"-".repeat(32)}\nBayar (${metode}): ${formatRp(uang)}${kembali > 0 ? `\nKembali: ${formatRp(kembali)}` : ""}`;
+        if (catatan) printText += `\n\nCatatan:\n${catatan}`;
+        printText += `\n${"=".repeat(32)}\n${warungConfig?.footer || "Terima Kasih!"}`;
         
         // Build visual receipt HTML
         const itemRowsHtml = cart.map(i => {
@@ -184,7 +217,7 @@ export default function POSPage() {
               <div style="padding:8px 0;border-bottom:1px dashed #e2e8f0;font-size:11px;color:#64748b;">
                 <div style="display:flex;justify-content:space-between;"><span>Tanggal</span><span style="color:#334155;font-weight:600;">${waktu}</span></div>
                 <div style="display:flex;justify-content:space-between;"><span>Kasir</span><span style="color:#334155;font-weight:600;">${kasirName}</span></div>
-                <div style="display:flex;justify-content:space-between;"><span>No. Trx</span><span style="color:#334155;font-weight:600;">${res.idTrx}</span></div>
+                <div style="display:flex;justify-content:space-between;"><span>No. Trx</span><span style="color:#334155;font-weight:600;">${idTransaksi}</span></div>
               </div>
               
               <div style="padding:6px 0;border-bottom:1px dashed #e2e8f0;">
@@ -207,9 +240,12 @@ export default function POSPage() {
                 ${kembali > 0 ? `<div style="display:flex;justify-content:space-between;font-size:13px;color:#EF3924;font-weight:900;margin-top:2px;">
                   <span>Kembalian</span><span>${formatRp(kembali)}</span>
                 </div>` : ""}
+                ${catatan ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0;text-align:left;font-size:11px;color:#64748b;">
+                  <span>Catatan:</span><br/><i style="color:#334155">${catatan}</i>
+                </div>` : ""}
               </div>
               
-              <div style="text-align:center;padding-top:10px;font-size:10px;color:#94a3b8;">
+              <div style="text-align:center;font-size:10px;color:#94a3b8;margin-top:12px;font-style:italic;">
                 ${warungConfig?.footer || "Terima Kasih!"}
               </div>
             </div>
@@ -374,6 +410,15 @@ export default function POSPage() {
               <select value={diskonGlobalType} onChange={e => setDiskonGlobalType(e.target.value as any)}
                 className="bg-white border border-amber-200 rounded px-1 py-1 text-[10px] font-bold focus:outline-none"><option value="flat">Rp</option><option value="persen">%</option></select>
             </div>
+          )}
+          {cart.length > 0 && (
+            <textarea
+              placeholder="Catatan pesanan..."
+              value={catatan}
+              onChange={(e) => setCatatan(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] text-slate-700 focus:outline-none focus:border-[#EF3924] resize-none"
+              rows={2}
+            />
           )}
           <div className="space-y-0.5 text-[11px]">
             <div className="flex justify-between text-slate-500"><span>Subtotal</span><span className="font-bold">{formatRp(subtotal)}</span></div>

@@ -37,6 +37,12 @@ interface AppState {
   setWarungConfig: (config: any) => void;
   activeShift: string | null;
   setActiveShift: (shiftId: string | null) => void;
+
+  // Offline Mode
+  offlineQueue: any[];
+  addOfflineTransaction: (trx: any) => void;
+  removeOfflineTransaction: (idTrx: string) => void;
+  clearOfflineQueue: () => void;
 }
 
 const SESSION_DURATION = 14 * 24 * 60 * 60 * 1000; // 14 hari dalam milidetik
@@ -74,6 +80,11 @@ export const useAppStore = create<AppState>()(
       
       activeShift: null,
       setActiveShift: (shiftId) => set({ activeShift: shiftId }),
+
+      offlineQueue: [],
+      addOfflineTransaction: (trx) => set((state) => ({ offlineQueue: [...state.offlineQueue, trx] })),
+      removeOfflineTransaction: (idTrx) => set((state) => ({ offlineQueue: state.offlineQueue.filter(t => t.idTrx !== idTrx) })),
+      clearOfflineQueue: () => set({ offlineQueue: [] }),
     }),
     {
       name: 'wnb-kasir-storage',

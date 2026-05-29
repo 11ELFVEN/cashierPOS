@@ -6,13 +6,16 @@ import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { swalHtml, swalError, swalSuccess, swalConfirm } from "@/lib/utils";
 import Swal from "sweetalert2";
-import { Loader2, TrendingUp, Printer, Banknote, CreditCard, AlertTriangle, Clock, XCircle } from "lucide-react";
+import { Loader2, TrendingUp, Printer, Banknote, CreditCard, AlertTriangle, Clock, XCircle, Download, Calendar } from "lucide-react";
+import ExcelJS from "exceljs";
+import { saveAs } from "file-saver";
 
 export default function ReportsPage() {
   const user = useAppStore(s => s.user);
   const [sales, setSales] = useState<any[]>([]);
   const [shifts, setShifts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filterDate, setFilterDate] = useState("Hari Ini");
 
   useEffect(() => { fetchReports(); }, []);
 
@@ -36,11 +39,75 @@ export default function ReportsPage() {
   };
 
   const today = new Date().toLocaleDateString("id-ID");
-  const todaySales = sales.filter(s => { try { return new Date(s["Timestamp"]).toLocaleDateString("id-ID") === today; } catch { return false; } });
-  const todayOmzet = todaySales.filter(s => s["Status"] !== "VOID").reduce((sum, s) => sum + Number(s["Total Bayar"] || 0), 0);
-  const todayTunai = todaySales.filter(s => s["Status"] !== "VOID" && s["Metode"] === "Cash").reduce((sum, s) => sum + Number(s["Total Bayar"] || 0), 0);
-  const todayQris = todaySales.filter(s => s["Status"] !== "VOID" && s["Metode"] === "QRIS").reduce((sum, s) => sum + Number(s["Total Bayar"] || 0), 0);
-  const todayVoid = todaySales.filter(s => s["Status"] === "VOID").length;
+  
+  const filteredSales = sales.filter(s => {
+    try {
+      const d = new Date(s["Timestamp"]);
+      const tDate = d.toLocaleDateString("id-ID");
+      const todayDate = new Date();
+      
+      if (filterDate === "Hari Ini") return tDate === today;
+      if (filterDate === "Kemarin") {
+        const yest = new Date(todayDate);
+        yest.setDate(yest.getDate() - 1);
+        return tDate === yest.toLocaleDateString("id-ID");
+      }
+      if (filterDate === "Minggu Ini") {
+        const firstDay = new Date(todayDate.setDate(todayDate.getDate() - todayDate.getDay() + 1));
+        return d >= firstDay;
+      }
+      if (filterDate === "Bulan Ini") {
+        return d.getMonth() === new Date().getMonth() && d.getFullYear() === new Date().getFullYear();
+      }
+      return true; // Semua Waktu
+    } catch { return false; }
+  });
+
+  const filteredOmzet = filteredSales.filter(s => s["Status"] !== "VOID").reduce((sum, s) => sum + Number(s["Total Bayar"] || 0), 0);
+  const filteredTunai = filteredSales.filter(s => s["Status"] !== "VOID" && s["Metode"] === "Cash").reduce((sum, s) => sum + Number(s["Total Bayar"] || 0), 0);
+  const filteredQris = filteredSales.filter(s => s["Status"] !== "VOID" && s["Metode"] === "QRIS").reduce((sum, s) => sum + Number(s["Total Bayar"] || 0), 0);
+  const filteredVoid = filteredSales.filter(s => s["Status"] === "VOID").length;
+  
+  const exportToExcel = async () => {
+    try {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet("Laporan Penjualan");
+      
+      ws.columns = [
+        { header: "Waktu", key: "time", width: 20 },
+        { header: "ID Transaksi", key: "id", width: 25 },
+        { header: "Kasir", key: "kasir", width: 20 },
+        { header: "Item Terjual", key: "items", width: 40 },
+        { header: "Metode", key: "metode", width: 15 },
+        { header: "Diskon Item", key: "discItem", width: 15 },
+        { header: "Diskon Global", key: "discGlobal", width: 15 },
+        { header: "Total Bayar", key: "total", width: 20 },
+        { header: "Status", key: "status", width: 15 },
+      ];
+
+      ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+      ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEF3924" } };
+
+      filteredSales.forEach(s => {
+        ws.addRow({
+          time: formatTime(s["Timestamp"]),
+          id: s["ID Transaksi"],
+          kasir: s["Kasir"],
+          items: s["Item Terjual"],
+          metode: s["Metode"],
+          discItem: Number(s["Diskon_Item"] || 0),
+          discGlobal: Number(s["Diskon_Global"] || 0),
+          total: Number(s["Total Bayar"] || 0),
+          status: s["Status"] || "ACTIVE"
+        });
+      });
+
+      const buffer = await wb.xlsx.writeBuffer();
+      saveAs(new Blob([buffer]), \`Laporan_Penjualan_\${filterDate.replace(/ /g, "_")}.xlsx\`);
+    } catch {
+      swalError("Error", "Gagal export ke Excel");
+    }
+  };
   const fRp = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
   const formatTime = (ts: string) => {
@@ -159,18 +226,37 @@ export default function ReportsPage() {
   };
 
   const cards = [
-    { label: "Omzet Hari Ini", value: fRp(todayOmzet), icon: TrendingUp, bg: "bg-[#EF3924]" },
-    { label: "Total Tunai", value: fRp(todayTunai), icon: Banknote, bg: "bg-blue-500" },
-    { label: "Total QRIS", value: fRp(todayQris), icon: CreditCard, bg: "bg-purple-500" },
-    { label: "Total Void", value: `${todayVoid} Transaksi`, icon: AlertTriangle, bg: "bg-slate-400" },
+    { label: \`Omzet (\${filterDate})\`, value: fRp(filteredOmzet), icon: TrendingUp, bg: "bg-[#EF3924]" },
+    { label: "Total Tunai", value: fRp(filteredTunai), icon: Banknote, bg: "bg-blue-500" },
+    { label: "Total QRIS", value: fRp(filteredQris), icon: CreditCard, bg: "bg-purple-500" },
+    { label: "Total Void", value: \`\${filteredVoid} Transaksi\`, icon: AlertTriangle, bg: "bg-slate-400" },
   ];
 
   return (
     <DashboardLayout>
       <div className="p-4 lg:p-8 w-full h-full overflow-y-auto">
-        <h1 className="text-xl lg:text-2xl font-black text-slate-800 flex items-center gap-2 mb-5">
-          <TrendingUp className="w-5 h-5 text-[#EF3924]" /> Laporan Penjualan
-        </h1>
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
+          <h1 className="text-xl lg:text-2xl font-black text-slate-800 flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-[#EF3924]" /> Laporan Penjualan
+          </h1>
+          
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Calendar className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <select value={filterDate} onChange={(e) => setFilterDate(e.target.value)} className="pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:outline-none focus:border-[#EF3924] shadow-sm appearance-none cursor-pointer">
+                <option value="Hari Ini">Hari Ini</option>
+                <option value="Kemarin">Kemarin</option>
+                <option value="Minggu Ini">Minggu Ini</option>
+                <option value="Bulan Ini">Bulan Ini</option>
+                <option value="Semua Waktu">Semua Waktu</option>
+              </select>
+            </div>
+            
+            <button onClick={exportToExcel} className="bg-green-500 text-white px-3 py-2 rounded-xl font-bold flex items-center gap-2 hover:bg-green-600 shadow-lg shadow-green-500/20 text-sm transition-colors">
+              <Download className="w-4 h-4" /> Export
+            </button>
+          </div>
+        </div>
 
         {loading ? <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#EF3924]" /></div> : (
           <div className="space-y-6">
@@ -204,7 +290,7 @@ export default function ReportsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 font-medium text-slate-600">
-                    {sales.map((s, i) => {
+                    {filteredSales.map((s, i) => {
                       const items = parseItems(s["Item Terjual"]);
                       const firstItem = items[0] || "-";
                       const moreCount = items.length - 1;
@@ -242,7 +328,7 @@ export default function ReportsPage() {
                         </tr>
                       );
                     })}
-                    {sales.length === 0 && <tr><td colSpan={10} className="px-4 py-8 text-center text-slate-400 text-sm">Belum ada transaksi.</td></tr>}
+                    {filteredSales.length === 0 && <tr><td colSpan={10} className="px-4 py-8 text-center text-slate-400 text-sm">Belum ada transaksi.</td></tr>}
                   </tbody>
                 </table>
               </div>
