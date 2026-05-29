@@ -150,6 +150,23 @@ export default function DashboardPage() {
     { name: "QRIS", value: qris, color: "#3b82f6" }
   ];
 
+  // 5. Peak Hours
+  const hourlyCount: Record<string, number> = {};
+  for (let i = 0; i < 24; i++) {
+    hourlyCount[`${i.toString().padStart(2, '0')}:00`] = 0;
+  }
+  filteredReports.forEach(r => {
+    try {
+      const rawDate = r[0] || "";
+      const d = parseDateStr(rawDate);
+      if (!isNaN(d.getTime())) {
+        const hour = `${d.getHours().toString().padStart(2, '0')}:00`;
+        hourlyCount[hour] = (hourlyCount[hour] || 0) + 1;
+      }
+    } catch {}
+  });
+  const peakHoursData = Object.keys(hourlyCount).map(hour => ({ hour, transaksi: hourlyCount[hour] }));
+
   return (
     <DashboardLayout>
       <div className="p-4 lg:p-8 w-full h-full overflow-y-auto space-y-6">
@@ -257,17 +274,33 @@ export default function DashboardPage() {
           {/* Best Sellers */}
           <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
             <h3 className="text-sm font-black text-slate-800 mb-4 flex items-center gap-2"><StarIcon /> 5 Produk Terlaris</h3>
-            <div className="space-y-3">
-              {bestSellers.map((item, i) => (
-                <div key={item.name} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-white shadow-sm flex items-center justify-center font-black text-slate-400 text-xs">{i+1}</div>
-                    <span className="font-bold text-slate-700 text-sm">{item.name}</span>
-                  </div>
-                  <span className="font-black text-[#EF3924] bg-[#EF3924]/10 px-2.5 py-1 rounded-lg text-xs">{item.qty} Terjual</span>
-                </div>
-              ))}
-              {bestSellers.length === 0 && <div className="text-center text-slate-400 py-4 text-xs font-bold">Belum ada data</div>}
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={bestSellers} layout="vertical" margin={{ top: 0, right: 20, left: 20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+                  <XAxis type="number" hide />
+                  <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b', fontWeight: 'bold' }} width={100} />
+                  <RechartsTooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: 12, fontWeight: 'bold' }} />
+                  <Bar dataKey="qty" fill="#EF3924" radius={[0, 4, 4, 0]} barSize={24} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            {bestSellers.length === 0 && <div className="text-center text-slate-400 py-4 text-xs font-bold -mt-32 relative z-10">Belum ada data</div>}
+          </div>
+
+          {/* Peak Hours */}
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+            <h3 className="text-sm font-black text-slate-800 mb-4 flex items-center gap-2"><ClockIcon /> Jam Paling Ramai</h3>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={peakHoursData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis dataKey="hour" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={(val) => val.split(":")[0]} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} allowDecimals={false} />
+                  <RechartsTooltip cursor={{fill: '#f8fafc'}} contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} labelStyle={{ fontSize: 12, fontWeight: 'bold', color: '#1e293b' }} />
+                  <Bar dataKey="transaksi" name="Transaksi" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           </div>
         </div>
@@ -278,4 +311,8 @@ export default function DashboardPage() {
 
 function StarIcon() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-amber-500"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>;
+}
+
+function ClockIcon() {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-blue-500"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>;
 }

@@ -36,7 +36,12 @@ export default function SettingsPage() {
         apiFetch("getUsers", { email: user?.email }),
         apiFetch("getActivityLogs", { email: user?.email })
       ]);
-      if (uRes.success) setAdminUsers(uRes.data || []);
+      if (uRes.success) {
+        setAdminUsers(uRes.data || []);
+      } else {
+        console.error("uRes failed:", uRes);
+        // Optional: swalError("Debug", JSON.stringify(uRes));
+      }
       if (lRes.success) setActivityLogs((lRes.data || []).reverse().slice(0, 50)); // Last 50 logs
     } catch { console.error("Gagal load admin data"); }
   };

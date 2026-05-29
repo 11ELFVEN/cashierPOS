@@ -14,6 +14,7 @@ export default function ReportsPage() {
   const user = useAppStore(s => s.user);
   const [sales, setSales] = useState<any[]>([]);
   const [shifts, setShifts] = useState<any[]>([]);
+  const [expenses, setExpenses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterDate, setFilterDate] = useState("Hari Ini");
   const [customDate, setCustomDate] = useState("");
@@ -33,6 +34,11 @@ export default function ReportsPage() {
           const h = res.data.shifts[0];
           const d = res.data.shifts.slice(1).map((row: any) => { const o: any = {}; h.forEach((k: string, i: number) => o[k] = row[i]); return o; });
           setShifts(d.filter((s: any) => s["Status"] === "CLOSED").reverse());
+        }
+        if (res.data.expenses?.length > 1) {
+          const h = res.data.expenses[0];
+          const d = res.data.expenses.slice(1).map((row: any) => { const o: any = {}; h.forEach((k: string, i: number) => o[k] = row[i]); return o; });
+          setExpenses(d);
         }
       }
     } catch { console.error("Gagal memuat laporan"); }
@@ -109,8 +115,37 @@ export default function ReportsPage() {
         });
       });
 
+      const wsShift = wb.addWorksheet("Laporan Shift");
+      wsShift.columns = [
+        { header: "Shift ID", key: "id", width: 20 },
+        { header: "Kasir", key: "kasir", width: 20 },
+        { header: "Waktu Buka", key: "buka", width: 20 },
+        { header: "Waktu Tutup", key: "tutup", width: 20 },
+        { header: "Modal Awal", key: "modal", width: 15 },
+        { header: "Tunai System", key: "tunai", width: 15 },
+        { header: "Pengeluaran", key: "keluar", width: 15 },
+        { header: "Tunai Fisik", key: "fisik", width: 15 },
+        { header: "Selisih", key: "selisih", width: 15 },
+      ];
+      wsShift.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+      wsShift.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3B82F6" } };
+
+      shifts.forEach(s => {
+        wsShift.addRow({
+          id: s["Shift_ID"],
+          kasir: s["Kasir"],
+          buka: formatTime(s["Waktu Buka"]),
+          tutup: formatTime(s["Waktu Tutup"]),
+          modal: Number(s["Modal Awal"] || 0),
+          tunai: Number(s["Total Tunai"] || 0),
+          keluar: Number(s["Total Pengeluaran"] || 0),
+          fisik: Number(s["Uang Fisik"] || 0),
+          selisih: Number(s["Selisih"] || 0)
+        });
+      });
+
       const buffer = await wb.xlsx.writeBuffer();
-      saveAs(new Blob([buffer]), `Laporan_Penjualan_${filterDate.replace(/ /g, "_")}.xlsx`);
+      saveAs(new Blob([buffer]), `Laporan_WNBKasir_${filterDate.replace(/ /g, "_")}.xlsx`);
     } catch {
       swalError("Error", "Gagal export ke Excel");
     }
@@ -360,12 +395,17 @@ export default function ReportsPage() {
                     <tr>
                       <th className="px-3 py-3">Kasir</th><th className="px-3 py-3">Buka</th><th className="px-3 py-3">Tutup</th>
                       <th className="px-3 py-3">Modal</th><th className="px-3 py-3">Tunai</th><th className="px-3 py-3">QRIS</th>
+                      <th className="px-3 py-3">Pengeluaran</th>
                       <th className="px-3 py-3">Uang Fisik</th><th className="px-3 py-3">Void</th><th className="px-3 py-3">Selisih</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 font-medium text-slate-600">
                     {shifts.map((s, i) => {
                       const sel = Number(s["Selisih"] || 0);
+                      const shiftExpenses = expenses.filter(e => e["Shift_ID"] === s["Shift_ID"]);
+                      const expensesList = shiftExpenses.map(e => e["Keterangan"]).join(", ");
+                      const totalPengeluaran = Number(s["Total Pengeluaran"] || 0);
+
                       return (
                         <tr key={i} className="hover:bg-slate-50">
                           <td className="px-3 py-2.5 font-bold text-slate-800">{s["Kasir"]}</td>
@@ -374,13 +414,17 @@ export default function ReportsPage() {
                           <td className="px-3 py-2.5">{fRp(Number(s["Modal Awal"]))}</td>
                           <td className="px-3 py-2.5 text-green-600 font-bold">{fRp(Number(s["Total Tunai"]))}</td>
                           <td className="px-3 py-2.5 text-purple-600 font-bold">{fRp(Number(s["Total QRIS"]))}</td>
+                          <td className="px-3 py-2.5 text-red-500 max-w-[140px]">
+                            <span className="font-bold">{fRp(totalPengeluaran)}</span>
+                            {totalPengeluaran > 0 && <span className="block text-[9px] text-slate-400 truncate mt-0.5" title={expensesList}>{expensesList}</span>}
+                          </td>
                           <td className="px-3 py-2.5">{fRp(Number(s["Uang Fisik"]))}</td>
                           <td className="px-3 py-2.5 text-red-500 font-bold">{s["Void Count"] || 0}x</td>
                           <td className="px-3 py-2.5"><span className={`font-black ${sel >= 0 ? "text-green-600" : "text-red-500"}`}>{sel >= 0 ? "+" : ""}{fRp(sel)}</span></td>
                         </tr>
                       );
                     })}
-                    {shifts.length === 0 && <tr><td colSpan={9} className="px-4 py-8 text-center text-slate-400 text-sm">Belum ada shift ditutup.</td></tr>}
+                    {shifts.length === 0 && <tr><td colSpan={10} className="px-4 py-8 text-center text-slate-400 text-sm">Belum ada shift ditutup.</td></tr>}
                   </tbody>
                 </table>
               </div>

@@ -4,7 +4,7 @@ import { ReactNode, useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppStore } from "@/lib/store";
-import { ShoppingCart, FileText, Settings, Package, LogOut, Utensils, Menu, X, BarChart3, WifiOff } from "lucide-react";
+import { ShoppingCart, FileText, Settings, Package, LogOut, Utensils, Menu, X, BarChart3, WifiOff, Banknote } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -20,6 +20,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   ];
   if (user?.role === "Admin") {
     navItems.splice(1, 0, { label: "Dashboard", href: "/dashboard", icon: BarChart3 });
+    navItems.splice(3, 0, { label: "Pengeluaran Kas", href: "/expenses", icon: Banknote });
   }
   navItems.push({ label: "Pengaturan", href: "/settings", icon: Settings });
 

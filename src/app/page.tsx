@@ -134,9 +134,31 @@ export default function POSPage() {
   const showCashPopup = async () => {
     const { value } = await Swal.fire({
       title: `Total: ${formatRp(totalBayar)}`,
-      input: "number", inputPlaceholder: "Uang diterima (Rp)", showCancelButton: true,
-      confirmButtonColor: "#EF3924", confirmButtonText: "Bayar", cancelButtonText: "Batal",
-      inputValidator: (v) => { if (!v || Number(v) < totalBayar) return `Minimal ${formatRp(totalBayar)}`; return null; }
+      html: `
+        <div style="margin-bottom: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button id="btn-uang-pas" class="swal2-confirm swal2-styled" style="margin:0; background-color:#f1f5f9; color:#334155; width:100%; font-size:14px; padding: 8px;">Uang Pas</button>
+          <button id="btn-20k" class="swal2-confirm swal2-styled" style="margin:0; background-color:#f1f5f9; color:#334155; width:100%; font-size:14px; padding: 8px;">Rp 20.000</button>
+          <button id="btn-50k" class="swal2-confirm swal2-styled" style="margin:0; background-color:#f1f5f9; color:#334155; width:100%; font-size:14px; padding: 8px;">Rp 50.000</button>
+          <button id="btn-100k" class="swal2-confirm swal2-styled" style="margin:0; background-color:#f1f5f9; color:#334155; width:100%; font-size:14px; padding: 8px;">Rp 100.000</button>
+        </div>
+        <input id="uang-input" type="number" class="swal2-input" placeholder="Uang diterima (Rp)" style="margin-top:0; max-width: 100%; width: 100%; box-sizing: border-box;">
+      `,
+      showCancelButton: true, confirmButtonColor: "#EF3924", confirmButtonText: "Bayar", cancelButtonText: "Batal",
+      didOpen: () => {
+        const input = document.getElementById("uang-input") as HTMLInputElement;
+        document.getElementById("btn-uang-pas")?.addEventListener("click", () => { input.value = totalBayar.toString(); });
+        document.getElementById("btn-20k")?.addEventListener("click", () => { input.value = "20000"; });
+        document.getElementById("btn-50k")?.addEventListener("click", () => { input.value = "50000"; });
+        document.getElementById("btn-100k")?.addEventListener("click", () => { input.value = "100000"; });
+      },
+      preConfirm: () => {
+        const input = document.getElementById("uang-input") as HTMLInputElement;
+        if (!input.value || Number(input.value) < totalBayar) {
+          Swal.showValidationMessage(`Minimal ${formatRp(totalBayar)}`);
+          return false;
+        }
+        return input.value;
+      }
     });
     if (!value) return;
     const uang = Number(value);
