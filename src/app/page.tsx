@@ -136,8 +136,24 @@ export default function POSPage() {
       const payload = { items: cart, subtotal, diskon: totalDiskonItem + totalDiskonGlobal, total: totalBayar, metode, uangDiterima: uang, kembalian: kembali, kasir: user.nama || user.email, shiftId: activeShift, diskonItem: totalDiskonItem, diskonGlobal: totalDiskonGlobal };
       const res = await apiFetch("simpanTransaksi", { data: payload });
       if (res.success) {
+        const waktu = new Date().toLocaleDateString("id-ID") + " " + new Date().toLocaleTimeString("id-ID");
+        const printText = `WNB KASIR\n${res.idTrx}\nKasir: ${user.nama || user.email}\n${waktu}\n${cart.map(i => `${i.name} x${i.qty}`).join("\n")}\nTotal: ${formatRp(totalBayar)}\nBayar: ${formatRp(uang)}\nKembali: ${formatRp(kembali)}\nTerima Kasih!`;
+        
         clearCart(); setDiskonGlobal(""); setItemDiscounts({}); setCartOpen(false);
-        Swal.fire({ icon: "success", title: "Transaksi Berhasil!", html: `<div style="text-align:left"><b>ID:</b> ${res.idTrx}<br><b>Total:</b> ${formatRp(totalBayar)}<br><b>Bayar (${metode}):</b> ${formatRp(uang)}${kembali > 0 ? `<br><b style="color:#EF3924;font-size:1.2em">Kembalian: ${formatRp(kembali)}</b>` : ''}</div>`, confirmButtonColor: "#EF3924", confirmButtonText: "Selesai" });
+        const result = await Swal.fire({ 
+          icon: "success", 
+          title: "Transaksi Berhasil!", 
+          html: `<div style="text-align:left"><b>ID:</b> ${res.idTrx}<br><b>Total:</b> ${formatRp(totalBayar)}<br><b>Bayar (${metode}):</b> ${formatRp(uang)}${kembali > 0 ? `<br><b style="color:#EF3924;font-size:1.2em">Kembalian: ${formatRp(kembali)}</b>` : ''}</div>`, 
+          showCancelButton: true,
+          confirmButtonColor: "#EF3924", 
+          cancelButtonColor: "#94a3b8",
+          confirmButtonText: "Cetak (RawBT)",
+          cancelButtonText: "Tutup" 
+        });
+        
+        if (result.isConfirmed) {
+          window.location.href = `intent:${encodeURI(printText)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+        }
       } else swalError("Gagal", res.message);
     } catch { swalError("Error", "Terjadi kesalahan jaringan."); }
     finally { setProcessing(false); }

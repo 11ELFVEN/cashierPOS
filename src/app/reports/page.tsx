@@ -63,9 +63,25 @@ export default function ReportsPage() {
       const res = await apiFetch("getTransaction", { idTrx });
       if (res.success && res.data) {
         const t = `WNB KASIR\n${idTrx}\nKasir: ${res.data["Kasir"]}\n${res.data["Timestamp"]}\n${res.data.cartItems?.map((i: any) => `${i.name} x${i.qty}`).join("\n")}\nTotal: ${fRp(Number(res.data["Total Bayar"]))}\nTerima Kasih!`;
-        window.location.href = `intent:${encodeURI(t)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+        const result = await Swal.fire({
+          title: "Struk Siap Dicetak",
+          text: `ID: ${idTrx}`,
+          icon: "info",
+          showCancelButton: true,
+          confirmButtonColor: "#EF3924",
+          cancelButtonColor: "#94a3b8",
+          confirmButtonText: "Buka Printer (RawBT)",
+          cancelButtonText: "Batal"
+        });
+        if (result.isConfirmed) {
+          window.location.href = `intent:${encodeURI(t)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+        }
+      } else {
+        swalError("Gagal", "Data transaksi tidak ditemukan");
       }
-    } catch {}
+    } catch {
+      swalError("Error", "Gagal mengambil data untuk dicetak");
+    }
   };
 
   const cards = [
