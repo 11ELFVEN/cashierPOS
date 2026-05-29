@@ -23,10 +23,11 @@ export async function POST(request: Request) {
 
     // Overwrite sensitive fields to prevent spoofing
     if (session && session.user) {
+       const userEmail = (session.user as any).email;
        if (action === "simpanTransaksi" && payload.data) {
-           payload.data.kasir = session.user.email;
+           payload.data.kasir = userEmail;
        } else if (["bukaShift", "voidTransaksi", "manageProduk", "updateConfig", "catatLog", "changePassword"].includes(action)) {
-           payload.email = session.user.email;
+           payload.email = userEmail;
        }
     }
 
