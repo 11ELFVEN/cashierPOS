@@ -112,10 +112,27 @@ export default function POSPage() {
   };
 
   const handleTutupShift = async () => {
-    const { value } = await Swal.fire({ title: "Tutup Shift", text: "Hitung uang fisik di laci kasir", input: "number", inputPlaceholder: "Uang fisik (Rp)", showCancelButton: true, confirmButtonColor: "#EF3924", confirmButtonText: "Tutup Shift", cancelButtonText: "Batal" });
-    if (!value) return;
+    const { value, isConfirmed } = await Swal.fire({ title: "Tutup Shift", text: "Hitung uang fisik di laci kasir", input: "number", inputPlaceholder: "Uang fisik (Rp)", showCancelButton: true, confirmButtonColor: "#EF3924", confirmButtonText: "Tutup Shift", cancelButtonText: "Batal" });
+    if (!isConfirmed) return;
+    
+    const uangFisik = Number(value || 0);
+    
+    if (uangFisik === 0) {
+      const confirmZero = await Swal.fire({
+        title: "Peringatan Keras!",
+        text: "Anda memasukkan angka Rp 0 pada Kas Aktual. Apakah Anda yakin tidak ada uang fisik sama sekali di laci?",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#EF3924",
+        cancelButtonColor: "#94a3b8",
+        confirmButtonText: "Ya, Yakin",
+        cancelButtonText: "Batal"
+      });
+      if (!confirmZero.isConfirmed) return;
+    }
+
     try {
-      const res = await apiFetch("tutupShift", { shiftId: activeShift, uangFisik: Number(value) });
+      const res = await apiFetch("tutupShift", { shiftId: activeShift, uangFisik });
       if (res.success) {
         const d = res.data;
         setActiveShift(null); clearCart();
