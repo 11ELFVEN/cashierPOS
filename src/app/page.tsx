@@ -136,7 +136,24 @@ export default function POSPage() {
       if (res.success) {
         const d = res.data;
         setActiveShift(null); clearCart();
-        Swal.fire({ icon: "success", title: "Shift Ditutup!", html: `<div style="text-align:left"><b>Omzet:</b> ${formatRp(d.totalSales)}<br><b>Tunai:</b> ${formatRp(d.totalTunai)}<br><b>QRIS:</b> ${formatRp(d.totalQRIS)}<br><b>Selisih:</b> <span style="color:${d.selisih >= 0 ? '#16a34a' : '#ef4444'}">${formatRp(d.selisih)}</span></div>`, confirmButtonColor: "#EF3924" });
+        
+        const formatRp = (n: number) => `Rp ${Number(n).toLocaleString("id-ID")}`;
+        const t = `LAPORAN TUTUP SHIFT\n${warungConfig?.name || "WNB KASIR"}\n${"=".repeat(32)}\nKasir: ${user?.nama || user?.email || "-"}\nWaktu Tutup: ${d.waktuTutup}\n${"-".repeat(32)}\nModal Awal: ${formatRp(d.modalAwal)}\nTotal Tunai: ${formatRp(d.totalTunai)}\nTotal QRIS: ${formatRp(d.totalQRIS)}\nPengeluaran: ${formatRp(d.totalPengeluaran || 0)}\nTotal Omzet: ${formatRp(d.totalSales)}\n${"-".repeat(32)}\nUang Fisik (Laci): ${formatRp(uangFisik)}\nSelisih: ${formatRp(d.selisih)}\n${"=".repeat(32)}`;
+
+        const result = await Swal.fire({ 
+          icon: "success", 
+          title: "Shift Ditutup!", 
+          html: `<div style="text-align:left"><b>Omzet:</b> ${formatRp(d.totalSales)}<br><b>Tunai:</b> ${formatRp(d.totalTunai)}<br><b>QRIS:</b> ${formatRp(d.totalQRIS)}<br><b>Pengeluaran:</b> ${formatRp(d.totalPengeluaran || 0)}<br><b>Selisih:</b> <span style="color:${d.selisih >= 0 ? '#16a34a' : '#ef4444'}">${formatRp(d.selisih)}</span></div>`, 
+          showCancelButton: true,
+          confirmButtonColor: "#EF3924",
+          cancelButtonColor: "#94a3b8",
+          confirmButtonText: "Cetak (RawBT)",
+          cancelButtonText: "Tutup"
+        });
+
+        if (result.isConfirmed) {
+          window.location.href = `intent:${encodeURI(t)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+        }
       } else swalError("Gagal", res.message);
     } catch { swalError("Error", "Gagal terhubung."); }
   };
