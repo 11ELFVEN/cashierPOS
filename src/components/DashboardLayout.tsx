@@ -87,12 +87,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-slate-100 flex overflow-hidden font-sans">
       {/* Mobile Overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
-      {/* Sidebar - Mobile: slide over | Desktop: always visible */}
-      <aside className={`fixed md:static inset-y-0 left-0 z-50 w-60 bg-slate-800 flex flex-col transition-transform duration-300 md:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-3 text-slate-400 hover:text-white md:hidden">
+      {/* Sidebar - Mobile/Tablet: slide over | Desktop: always visible */}
+      <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-60 bg-slate-800 flex flex-col transition-transform duration-300 lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-3 text-slate-400 hover:text-white lg:hidden">
           <X className="w-5 h-5" />
         </button>
         <SidebarContent />
