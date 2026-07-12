@@ -345,9 +345,9 @@ export default function POSPage() {
               </button>
             )}
           </div>
-          <div className="relative flex-1 max-w-[220px]">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input type="text" placeholder="Cari..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+          <div className="relative flex-1 max-w-[220px] z-10">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input type="text" inputMode="search" autoComplete="off" placeholder="Cari menu..." value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); if (e.target.value) setActiveCategory("Semua"); }}
               className="w-full bg-slate-50 border border-slate-200 rounded-full py-2 pl-8 pr-3 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#EF3924] transition-all" />
           </div>
         </div>
