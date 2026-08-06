@@ -13,7 +13,7 @@ interface AIInsightsPanelProps {
   salesSummary: Record<string, unknown> | null;
 }
 
-const CACHE_KEY = "wnb_ai_insights_cache_v1";
+const CACHE_KEY = "wnb_ai_insights_cache_v2";
 const CACHE_EXPIRE_MS = 2 * 60 * 60 * 1000; // 2 jam
 
 const hashText = (value: string) => {
@@ -56,7 +56,7 @@ export default function AIInsightsPanel({ salesSummary }: AIInsightsPanelProps) 
   const [errorMsg, setErrorMsg] = useState("");
   const [lastUpdated, setLastUpdated] = useState<string>("");
 
-  const totalTransaksi = Number(salesSummary?.totalTransaksiHariIni ?? salesSummary?.totalTransaksi ?? 0);
+  const totalTransaksi = Number(salesSummary?.totalTransaksiPeriode ?? salesSummary?.totalTransaksiHariIni ?? salesSummary?.totalTransaksi ?? 0);
   const summaryHash = useMemo(() => hashText(JSON.stringify(salesSummary || {})), [salesSummary]);
   const cacheKey = `${CACHE_KEY}_${summaryHash}`;
 
@@ -141,7 +141,7 @@ export default function AIInsightsPanel({ salesSummary }: AIInsightsPanelProps) 
             <Sparkles className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-black text-slate-800">Analisis &amp; Rekomendasi Bisnis</h3>
+            <h3 className="text-sm font-black text-slate-800">Analisis &amp; Rekomendasi</h3>
             <p className="text-[11px] text-slate-400 font-medium">Insight otomatis berdasarkan data transaksi Anda</p>
           </div>
         </div>

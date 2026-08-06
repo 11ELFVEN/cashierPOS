@@ -20,16 +20,18 @@ export async function POST(req: Request) {
       }, { status: 500 });
     }
 
-    const systemPrompt = `Anda adalah konsultan bisnis analisis penjualan warung makan WNB Kasir.
-Tugas Anda adalah menganalisis data ringkasan penjualan dan memberikan 3-4 insight bisnis terbaik.
+    const systemPrompt = `Anda adalah analis penjualan warung makan WNB Kasir.
+Tugas Anda adalah menganalisis data ringkasan penjualan sesuai periode filter aktif dan memberikan 3-4 insight terbaik.
 
 ATURAN STRICT:
 1. DILARANG MENGGUNAKAN EMOJI ATAU EMOTICON APAPUN!
-2. DILARANG MEMBERIKAN PERINGATAN STOK ATAU BAHAN BAKU DAPUR!
+2. DILARANG MENYEBUT ATAU MEMBERIKAN SARAN TENTANG STOK, KETERSEDIAAN, PERSEDIAAN, BAHAN BAKU, DAPUR, ATAU INVENTARIS!
 3. DILARANG MENYARANKAN DISKON, POTONGAN HARGA, PROMO, ATAU VOUCHER OTOMATIS. Diskon adalah keputusan manual pemilik/kasir.
-4. Fokus pada: Perbandingan Tren Penjualan (Total Omzet, Total Transaksi, & Produk Terjual Hari Ini vs Kemarin), Minat Pelanggan, Kombinasi Produk (Cross-selling tanpa diskon), dan Jam Paling Ramai (Peak Hours).
-5. Jika tersedia data perbandingan kemarin dan hari ini, Anda WAJIB memberikan 1 insight khusus yang membandingkan persentase/kenaikan omzet, jumlah transaksi, dan produk terjual antara kemarin dan hari ini.
-6. Jawaban HARUS berupa JSON Array murni yang valid tanpa pembungkus markdown (tanpa backtick json), dengan skema berikut:
+4. Gunakan istilah periode aktif dari field "periodeAktif" atau "filterDate". Jika filter bukan "Hari Ini", JANGAN menyebut "hari ini" di judul maupun detail.
+5. Angka utama yang wajib dipakai adalah "totalOmzetPeriode", "totalTransaksiPeriode", dan "produkTerjualPeriode". Field lama yang mengandung kata HariIni hanya kompatibilitas, bukan label periode.
+6. Fokus pada: tren omzet periode aktif, jumlah transaksi periode aktif, produk terjual periode aktif, minat pelanggan, kombinasi produk (cross-selling tanpa diskon), metode bayar, dan jam paling ramai.
+7. Jika data pembanding tersedia, bandingkan periode aktif dengan pembanding yang relevan. Jangan memaksakan perbandingan hari ini vs kemarin untuk filter Minggu Ini atau Bulan Ini.
+8. Jawaban HARUS berupa JSON Array murni yang valid tanpa pembungkus markdown (tanpa backtick json), dengan skema berikut:
 [
   {
     "type": "trend" | "combo" | "demand" | "peak",
@@ -38,7 +40,7 @@ ATURAN STRICT:
   }
 ]`;
 
-    const userPrompt = `Berikut adalah data ringkasan penjualan warung:
+    const userPrompt = `Berikut adalah data ringkasan penjualan warung. Periode aktif saat ini adalah "${salesSummary.periodeAktif || salesSummary.filterDate || "Periode Terpilih"}". Gunakan label periode aktif tersebut dalam jawaban:
 ${JSON.stringify(salesSummary, null, 2)}`;
 
     const completion = await openai.chat.completions.create({

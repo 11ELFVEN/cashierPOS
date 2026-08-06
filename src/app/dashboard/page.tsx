@@ -218,6 +218,10 @@ export default function DashboardPage() {
 
   const salesSummary = {
     filterDate,
+    periodeAktif: filterDate,
+    totalOmzetPeriode: totalOmzet,
+    totalTransaksiPeriode: totalTransaksi,
+    produkTerjualPeriode: produkTerjualHariIni,
     totalOmzetHariIni: totalOmzet,
     totalTransaksiHariIni: totalTransaksi,
     produkTerjualHariIni,
