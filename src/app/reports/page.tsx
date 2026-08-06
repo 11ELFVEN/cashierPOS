@@ -6,9 +6,10 @@ import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { swalHtml, swalError, swalSuccess, swalConfirm, parseDateStr } from "@/lib/utils";
 import Swal from "sweetalert2";
-import { Loader2, TrendingUp, Printer, Banknote, CreditCard, AlertTriangle, Clock, XCircle, Download, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Loader2, TrendingUp, Printer, Banknote, CreditCard, AlertTriangle, Clock, XCircle, Download, Calendar, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
+import { buildSalesNarration } from "@/lib/aiFeatures";
 
 export default function ReportsPage() {
   const user = useAppStore(s => s.user);
@@ -85,10 +86,21 @@ export default function ReportsPage() {
   const filteredTunai = filteredSales.filter(s => s["Status"] !== "VOID" && s["Metode"] === "Cash").reduce((sum, s) => sum + Number(s["Total Bayar"] || 0), 0);
   const filteredQris = filteredSales.filter(s => s["Status"] !== "VOID" && s["Metode"] === "QRIS").reduce((sum, s) => sum + Number(s["Total Bayar"] || 0), 0);
   const filteredVoid = filteredSales.filter(s => s["Status"] === "VOID").length;
+  const salesNarration = buildSalesNarration(filteredSales, filterDate);
   
   const exportToExcel = async () => {
     try {
       const wb = new ExcelJS.Workbook();
+      const wsNarration = wb.addWorksheet("Ringkasan AI");
+      wsNarration.columns = [
+        { header: "Periode", key: "period", width: 20 },
+        { header: "Narasi", key: "narration", width: 100 },
+      ];
+      wsNarration.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+      wsNarration.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEF3924" } };
+      wsNarration.addRow({ period: filterDate, narration: salesNarration });
+      wsNarration.getCell("B2").alignment = { wrapText: true, vertical: "top" };
+
       const ws = wb.addWorksheet("Laporan Penjualan");
       
       ws.columns = [
@@ -317,6 +329,16 @@ export default function ReportsPage() {
 
         {loading ? <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#EF3924]" /></div> : (
           <div className="space-y-6">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-4 flex items-start gap-3">
+              <div className="w-9 h-9 rounded-lg bg-[#EF3924]/10 flex items-center justify-center text-[#EF3924] shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">Narasi Laporan</p>
+                <p className="text-xs font-bold text-slate-700 leading-relaxed">{salesNarration}</p>
+              </div>
+            </div>
+
             {/* Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {cards.map(c => (

@@ -13,6 +13,7 @@ import {
 
 import AIInsightsPanel from "@/components/AIInsightsPanel";
 import AnomalyAlert from "@/components/AnomalyAlert";
+import AIDashboardToolkit from "@/components/AIDashboardToolkit";
 
 export default function DashboardPage() {
   const user = useAppStore(s => s.user);
@@ -288,6 +289,9 @@ export default function DashboardPage() {
 
         {/* Monitoring Audit & Anomali */}
         <AnomalyAlert salesReports={filteredReports} shiftReports={filteredShifts} />
+
+        {/* AI Owner Toolkit */}
+        <AIDashboardToolkit salesSummary={salesSummary} allSalesReports={reports} shiftReports={filteredShifts} />
 
         {/* AI Insights Panel */}
         <AIInsightsPanel salesSummary={salesSummary} />
