@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Sparkles, TrendingUp, ShoppingBag, Clock, RefreshCw, AlertCircle } from "lucide-react";
 
 interface AIInsight {
@@ -10,11 +10,45 @@ interface AIInsight {
 }
 
 interface AIInsightsPanelProps {
-  salesSummary: any;
+  salesSummary: Record<string, unknown> | null;
 }
 
 const CACHE_KEY = "wnb_ai_insights_cache_v1";
 const CACHE_EXPIRE_MS = 2 * 60 * 60 * 1000; // 2 jam
+
+const hashText = (value: string) => {
+  let hash = 0;
+  for (let i = 0; i < value.length; i++) {
+    hash = ((hash << 5) - hash + value.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash).toString(36);
+};
+
+const sanitizeAIText = (value: unknown) =>
+  String(value || "")
+    .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "")
+    .replace(/[^\p{L}\p{N}\s.,:;!?%()/+\-'"&]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const normalizeInsights = (items: unknown): AIInsight[] => {
+  if (!Array.isArray(items)) return [];
+
+  return items
+    .map((item) => {
+      const source = typeof item === "object" && item !== null ? item as Partial<AIInsight> : {};
+      const allowedTypes: AIInsight["type"][] = ["trend", "combo", "demand", "peak"];
+      const type = allowedTypes.includes(source.type as AIInsight["type"]) ? source.type as AIInsight["type"] : "trend";
+
+      return {
+        type,
+        title: sanitizeAIText(source.title),
+        detail: sanitizeAIText(source.detail),
+      };
+    })
+    .filter((item) => item.title && item.detail)
+    .slice(0, 4);
+};
 
 export default function AIInsightsPanel({ salesSummary }: AIInsightsPanelProps) {
   const [insights, setInsights] = useState<AIInsight[]>([]);
@@ -22,21 +56,22 @@ export default function AIInsightsPanel({ salesSummary }: AIInsightsPanelProps) 
   const [errorMsg, setErrorMsg] = useState("");
   const [lastUpdated, setLastUpdated] = useState<string>("");
 
-  useEffect(() => {
-    if (!salesSummary || salesSummary.totalTransaksi === 0) return;
-    loadInsights(false);
-  }, [salesSummary]);
+  const totalTransaksi = Number(salesSummary?.totalTransaksiHariIni ?? salesSummary?.totalTransaksi ?? 0);
+  const summaryHash = useMemo(() => hashText(JSON.stringify(salesSummary || {})), [salesSummary]);
+  const cacheKey = `${CACHE_KEY}_${summaryHash}`;
 
-  const loadInsights = async (forceRefresh = false) => {
+  const loadInsights = useCallback(async (forceRefresh = false) => {
+    if (!salesSummary || totalTransaksi === 0) return;
+
     // 1. Cek Caching di localStorage
     if (!forceRefresh) {
       try {
-        const cachedStr = localStorage.getItem(CACHE_KEY);
+        const cachedStr = localStorage.getItem(cacheKey);
         if (cachedStr) {
           const cachedData = JSON.parse(cachedStr);
           const now = Date.now();
           if (now - cachedData.timestamp < CACHE_EXPIRE_MS && cachedData.insights?.length > 0) {
-            setInsights(cachedData.insights);
+            setInsights(normalizeInsights(cachedData.insights));
             setLastUpdated(new Date(cachedData.timestamp).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }));
             return;
           }
@@ -59,19 +94,24 @@ export default function AIInsightsPanel({ salesSummary }: AIInsightsPanelProps) 
 
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
-        setInsights(json.data);
+        const safeInsights = normalizeInsights(json.data);
+        setInsights(safeInsights);
         const timestamp = Date.now();
         setLastUpdated(new Date(timestamp).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }));
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ timestamp, insights: json.data }));
+        localStorage.setItem(cacheKey, JSON.stringify({ timestamp, insights: safeInsights }));
       } else {
         setErrorMsg(json.message || "Gagal mendapatkan analisis AI.");
       }
-    } catch (err: any) {
+    } catch {
       setErrorMsg("Tidak dapat terhubung ke layanan AI.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [cacheKey, salesSummary, totalTransaksi]);
+
+  useEffect(() => {
+    loadInsights(false);
+  }, [loadInsights]);
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -91,7 +131,7 @@ export default function AIInsightsPanel({ salesSummary }: AIInsightsPanelProps) 
     }
   };
 
-  if (!salesSummary || salesSummary.totalTransaksi === 0) return null;
+  if (!salesSummary || totalTransaksi === 0) return null;
 
   return (
     <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">

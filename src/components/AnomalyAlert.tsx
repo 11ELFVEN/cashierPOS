@@ -2,10 +2,14 @@
 
 import { useMemo } from "react";
 import { ShieldAlert, AlertTriangle, Info, CheckCircle } from "lucide-react";
+import { parseDateStr } from "@/lib/utils";
+
+type SalesReport = unknown[];
+type ShiftReport = Record<string, unknown> | unknown[];
 
 interface AnomalyAlertProps {
-  salesReports: any[];
-  shiftReports?: any[];
+  salesReports: SalesReport[];
+  shiftReports?: ShiftReport[];
 }
 
 interface AnomalyItem {
@@ -16,18 +20,27 @@ interface AnomalyItem {
   timestamp?: string;
 }
 
+const textAt = (row: unknown[], index: number) => String(row[index] || "");
+const numberAt = (row: unknown[], index: number) => Number(row[index] || 0);
+const objectText = (source: Record<string, unknown>, keys: string[], fallback = "") => {
+  const value = keys.find((key) => source[key] !== undefined);
+  return value ? String(source[value] || fallback) : fallback;
+};
+const objectNumber = (source: Record<string, unknown>, keys: string[]) => {
+  const value = keys.find((key) => source[key] !== undefined);
+  return value ? Number(source[value] || 0) : 0;
+};
+
 export default function AnomalyAlert({ salesReports, shiftReports }: AnomalyAlertProps) {
   const anomalies = useMemo(() => {
     const list: AnomalyItem[] = [];
 
-    if (!salesReports || salesReports.length === 0) return list;
-
     // 1. Cek Transaksi di luar jam operasional (06:00 - 23:00)
-    salesReports.forEach((r, idx) => {
-      if (r[11] === "VOID") return;
+    (salesReports || []).forEach((r, idx) => {
+      if (!Array.isArray(r) || textAt(r, 11) === "VOID") return;
       try {
-        const timeStr = r[0] || "";
-        const dateObj = new Date(timeStr);
+        const timeStr = textAt(r, 0);
+        const dateObj = parseDateStr(timeStr);
         if (!isNaN(dateObj.getTime())) {
           const hour = dateObj.getHours();
           if (hour < 6 || hour >= 23) {
@@ -35,37 +48,40 @@ export default function AnomalyAlert({ salesReports, shiftReports }: AnomalyAler
               id: `off-hour-${idx}`,
               severity: "medium",
               title: "Transaksi di Luar Jam Operasional",
-              detail: `Transaksi #${r[1] || idx} senilai Rp ${Number(r[5] || 0).toLocaleString("id-ID")} dicatat pada pukul ${hour.toString().padStart(2, '0')}:${dateObj.getMinutes().toString().padStart(2, '0')}.`,
+              detail: `Transaksi #${textAt(r, 1) || idx} senilai Rp ${numberAt(r, 5).toLocaleString("id-ID")} dicatat pada pukul ${hour.toString().padStart(2, '0')}:${dateObj.getMinutes().toString().padStart(2, '0')}.`,
               timestamp: timeStr
             });
           }
         }
       } catch {}
+
     });
 
     // 2. Cek Log Shift (Void > 5 atau Selisih Kas Minus Besar)
     if (shiftReports && shiftReports.length > 0) {
       shiftReports.forEach((s, idx) => {
         const isObj = typeof s === "object" && !Array.isArray(s);
+        const shiftObj = isObj ? s as Record<string, unknown> : {};
+        const shiftRow = Array.isArray(s) ? s : [];
         
-        const shiftId = isObj ? (s.Shift_ID || s["ID Shift"] || s.shiftId || `SHF-${idx}`) : (s[0] || `SHF-${idx}`);
-        const kasir = isObj ? (s.Kasir || s["Nama Kasir"] || s.kasir || "Kasir") : (s[1] || "Kasir");
+        const shiftId = isObj ? objectText(shiftObj, ["Shift_ID", "ID Shift", "shiftId"], `SHF-${idx}`) : (textAt(shiftRow, 0) || `SHF-${idx}`);
+        const kasir = isObj ? objectText(shiftObj, ["Kasir", "Nama Kasir", "kasir"], "Kasir") : (textAt(shiftRow, 1) || "Kasir");
         
         const selisih = isObj 
-          ? Number(s.Selisih || s["Selisih Kas"] || s.selisih || 0) 
-          : Number(s[7] !== undefined ? s[7] : s[6] || 0);
+          ? objectNumber(shiftObj, ["Selisih", "Selisih Kas", "selisih"]) 
+          : numberAt(shiftRow, 8);
           
         const voidCount = isObj 
-          ? Number(s["Void Count"] || s["Jumlah Void"] || s.voidCount || 0) 
-          : Number(s[9] !== undefined ? s[9] : s[8] || 0);
+          ? objectNumber(shiftObj, ["Void Count", "Jumlah Void", "voidCount"]) 
+          : numberAt(shiftRow, 10);
           
         const voidTotal = isObj 
-          ? Number(s["Void Total"] || s["Total Void"] || s.voidTotal || 0) 
-          : Number(s[10] !== undefined ? s[10] : 0);
+          ? objectNumber(shiftObj, ["Void Total", "Total Void", "voidTotal"]) 
+          : numberAt(shiftRow, 11);
           
         const pengeluaran = isObj 
-          ? Number(s["Total Pengeluaran"] || s["Pengeluaran"] || s.pengeluaran || 0) 
-          : Number(s[11] !== undefined ? s[11] : 0);
+          ? objectNumber(shiftObj, ["Total Pengeluaran", "Pengeluaran", "pengeluaran"]) 
+          : numberAt(shiftRow, 12);
 
         if (!isNaN(voidCount) && voidCount > 5) {
           const safeVoidTotal = isNaN(voidTotal) ? 0 : voidTotal;

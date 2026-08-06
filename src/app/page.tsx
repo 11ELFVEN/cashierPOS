@@ -288,7 +288,7 @@ export default function POSPage() {
                 <span style="font-weight:600;color:#334155;">${formatRp(i.price * i.qty)}</span>
               </div>
               ${disc > 0 ? `<div style="display:flex;justify-content:space-between;color:#EF3924;font-size:10px;padding-left:8px;">
-                <span>⤷ Diskon ${discLabel}</span>
+                <span>Diskon ${discLabel}</span>
                 <span>-${formatRp(disc)}</span>
               </div>` : ""}
             </div>`;
@@ -524,7 +524,7 @@ export default function POSPage() {
             <button onClick={() => setPaymentMethod("Cash")} className={`py-2 rounded-xl font-bold flex items-center justify-center gap-1 text-xs border-2 transition-all ${paymentMethod === "Cash" ? "bg-[#EF3924]/10 border-[#EF3924] text-[#EF3924]" : "bg-white border-slate-100 text-slate-400"}`}><Banknote className="w-4 h-4" /> Tunai</button>
             <button onClick={() => setPaymentMethod("QRIS")} className={`py-2 rounded-xl font-bold flex items-center justify-center gap-1 text-xs border-2 transition-all ${paymentMethod === "QRIS" ? "bg-blue-50 border-blue-500 text-blue-600" : "bg-white border-slate-100 text-slate-400"}`}><CreditCard className="w-4 h-4" /> QRIS</button>
           </div>
-          {!activeShift && <p className="text-[10px] font-bold text-amber-500 bg-amber-50 rounded-lg px-2 py-1.5 text-center">⚠️ Buka shift dulu</p>}
+          {!activeShift && <p className="text-[10px] font-bold text-amber-500 bg-amber-50 rounded-lg px-2 py-1.5 text-center">Buka shift dulu</p>}
           <button disabled={cart.length === 0 || processing} onClick={handleCheckout}
             className="w-full bg-[#EF3924] text-white rounded-xl py-3 font-black uppercase tracking-widest shadow-lg shadow-[#EF3924]/30 hover:brightness-110 transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-sm">
             {processing ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Bluetooth className="w-4 h-4" /> Bayar &amp; Cetak</>}
