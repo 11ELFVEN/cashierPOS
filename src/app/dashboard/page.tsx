@@ -184,10 +184,43 @@ export default function DashboardPage() {
 
   const peakHourItem = peakHoursData.reduce((max, curr) => curr.transaksi > max.transaksi ? curr : max, { hour: "-", transaksi: 0 });
 
+  // Calculate Yesterday's Sales Metrics for Comparison
+  const todayDateObj = new Date();
+  const yestDateObj = new Date(todayDateObj);
+  yestDateObj.setDate(yestDateObj.getDate() - 1);
+  const yestDateStr = yestDateObj.toLocaleDateString("id-ID");
+
+  const yesterdayReports = reports.filter(r => {
+    if (r[11] === 'VOID') return false;
+    try {
+      const d = parseDateStr(r[0]);
+      return !isNaN(d.getTime()) && d.toLocaleDateString("id-ID") === yestDateStr;
+    } catch { return false; }
+  });
+
+  const omzetKemarin = yesterdayReports.reduce((sum, r) => sum + Number(r[5] || 0), 0);
+  const transaksiKemarin = yesterdayReports.length;
+  let produkTerjualKemarin = 0;
+  yesterdayReports.forEach(r => {
+    try {
+      if (r[15] && r[15].startsWith("[")) {
+        const items = JSON.parse(r[15]);
+        items.forEach((i: any) => { produkTerjualKemarin += Number(i.qty || 0); });
+      }
+    } catch {}
+  });
+
+  const produkTerjualHariIni = Object.values(productCount).reduce((a, b) => a + b, 0);
+
   const salesSummary = {
     filterDate,
-    totalOmzet,
-    totalTransaksi,
+    totalOmzetHariIni: totalOmzet,
+    totalTransaksiHariIni: totalTransaksi,
+    produkTerjualHariIni,
+    omzetKemarin,
+    transaksiKemarin,
+    produkTerjualKemarin,
+    persentasePerubahanOmzet: omzetKemarin > 0 ? `${Math.round(((totalOmzet - omzetKemarin) / omzetKemarin) * 100)}%` : "N/A",
     topMenu: bestSellers.map(b => `${b.name}: ${b.qty} porsi`),
     peakHour: peakHourItem.hour !== "-" ? `${peakHourItem.hour} (${peakHourItem.transaksi} transaksi)` : "-",
     cashPercent: totalOmzet > 0 ? Math.round((cash / totalOmzet) * 100) : 0,
