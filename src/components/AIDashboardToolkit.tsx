@@ -12,20 +12,21 @@ import {
   buildTimeSalesWatch,
   sanitizeText,
   type SalesArrayRow,
+  type SalesObjectRow,
   type ShiftObjectRow,
 } from "@/lib/aiFeatures";
 
 interface AIDashboardToolkitProps {
   salesSummary: Record<string, unknown>;
-  allSalesReports: SalesArrayRow[];
+  allSalesReports: Array<SalesArrayRow | SalesObjectRow>;
   shiftReports: ShiftObjectRow[];
   filterDate: string;
   customDate?: string;
 }
 
 const quickQuestions = [
-  "Bagaimana tren 7 hari terakhir dibanding 7 hari sebelumnya?",
-  "Jam dan hari apa yang paling ramai secara historis?",
+  "Bagaimana tren periode aktif dibanding pembandingnya?",
+  "Jam ramai pada filter ini kapan?",
   "Metode bayar apa yang paling dominan?",
 ];
 
@@ -82,9 +83,10 @@ export default function AIDashboardToolkit({ salesSummary, allSalesReports, shif
   };
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-      <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4 xl:col-span-2">
-        <div className="flex items-center gap-2">
+    <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_420px] gap-5">
+      <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-[#EF3924]/10 flex items-center justify-center text-[#EF3924]">
             <CalendarCheck className="w-4 h-4" />
           </div>
@@ -92,18 +94,22 @@ export default function AIDashboardToolkit({ salesSummary, allSalesReports, shif
             <h3 className="text-sm font-black text-slate-800">Brief Harian</h3>
             <p className="text-[11px] text-slate-400 font-medium">Ringkasan cepat dari data dashboard yang sedang terbaca</p>
           </div>
+          </div>
+          <span className="w-fit bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+            Filter: {filterDate}
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {dailyBrief.map((item) => (
-            <div key={item.label} className="bg-slate-50/80 border border-slate-100 rounded-xl p-3 min-h-[86px]">
+            <div key={item.label} className="bg-slate-50/80 border border-slate-100 rounded-xl p-3.5 min-h-[82px]">
               <p className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-1">{item.label}</p>
               <p className="text-[11px] font-bold text-slate-700 leading-relaxed">{item.value}</p>
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-3">
           <InsightList
             icon={<CalendarCheck className="w-4 h-4" />}
             title="Waktu & Penjualan"
@@ -132,7 +138,7 @@ export default function AIDashboardToolkit({ salesSummary, allSalesReports, shif
         </div>
       </div>
 
-      <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+      <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4 h-fit">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-white">
             <Bot className="w-4 h-4" />

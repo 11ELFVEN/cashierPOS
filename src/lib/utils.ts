@@ -43,7 +43,20 @@ export const parseDateStr = (ts: string | number | Date): Date => {
   if (s.includes("T")) return new Date(s);
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) return new Date(s.replace(" ", "T"));
   
-  const mmap: any = { jan: '01', feb: '02', mar: '03', apr: '04', mei: '05', jun: '06', jul: '07', agu: '08', sep: '09', okt: '10', nov: '11', des: '12' };
+  const mmap: any = {
+    jan: '01', january: '01',
+    feb: '02', february: '02',
+    mar: '03', march: '03',
+    apr: '04', april: '04',
+    mei: '05', may: '05',
+    jun: '06', june: '06',
+    jul: '07', july: '07',
+    agu: '08', agustus: '08', aug: '08', august: '08',
+    sep: '09', september: '09',
+    okt: '10', oktober: '10', oct: '10', october: '10',
+    nov: '11', november: '11',
+    des: '12', desember: '12', dec: '12', december: '12'
+  };
   s = s.replace(/[a-zA-Z]+/g, (match) => {
     const m = match.toLowerCase();
     return mmap[m] || mmap[m.substring(0,3)] || match;

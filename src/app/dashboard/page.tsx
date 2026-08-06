@@ -14,6 +14,7 @@ import {
 import AIInsightsPanel from "@/components/AIInsightsPanel";
 import AnomalyAlert from "@/components/AnomalyAlert";
 import AIDashboardToolkit from "@/components/AIDashboardToolkit";
+import { parseSaleItems } from "@/lib/aiFeatures";
 
 export default function DashboardPage() {
   const user = useAppStore(s => s.user);
@@ -30,7 +31,15 @@ export default function DashboardPage() {
 
   const applyReportsResponse = (res: any) => {
     if (res.success && res.data?.sales?.length > 1) {
-      setReports(res.data.sales.slice(1));
+      const headers = res.data.sales[0];
+      const mappedSales = res.data.sales.slice(1).map((row: any) => {
+        const obj: any = {};
+        headers.forEach((h: string, i: number) => {
+          obj[h.trim()] = row[i];
+        });
+        return obj;
+      });
+      setReports(mappedSales.reverse());
     }
     if (res.success && res.data?.shifts?.length > 1) {
       const headers = res.data.shifts[0];
@@ -50,8 +59,11 @@ export default function DashboardPage() {
       if (typeof window !== "undefined") {
         const cached = localStorage.getItem("wnb_getReports_cache");
         if (cached) {
-          applyReportsResponse(JSON.parse(cached));
-          setLoading(false);
+          const cachedReports = JSON.parse(cached);
+          if (cachedReports?.data?.sales?.length > 1) {
+            applyReportsResponse(cachedReports);
+            setLoading(false);
+          }
         }
       }
 
@@ -83,9 +95,9 @@ export default function DashboardPage() {
   }
 
   const filteredReports = reports.filter(r => {
-    if (r[11] === 'VOID') return false;
+    if (r["Status"] === 'VOID') return false;
     try {
-      const d = parseDateStr(r[0]);
+      const d = parseDateStr(r["Timestamp"]);
       if (isNaN(d.getTime())) return false;
       const todayDate = new Date();
       const tDate = d.toLocaleDateString("id-ID");
@@ -113,17 +125,17 @@ export default function DashboardPage() {
   });
 
   // 1. Calculate Summary (Omzet, Transaksi) for current vs last month (simplified)
-  const totalOmzet = filteredReports.reduce((sum, r) => sum + Number(r[5] || 0), 0);
+  const totalOmzet = filteredReports.reduce((sum, r) => sum + Number(r["Total Bayar"] || 0), 0);
   const totalTransaksi = filteredReports.length;
   
   // 2. Omzet per hari (Last 7 days or all time grouped by date)
   const salesByDate: Record<string, number> = {};
   filteredReports.forEach(r => {
-    const rawDate = r[0] || "";
+    const rawDate = r["Timestamp"] || "";
     const d = parseDateStr(rawDate);
     if (!isNaN(d.getTime())) {
       const dateOnly = d.toLocaleDateString("id-ID", { day: '2-digit', month: 'short' });
-      salesByDate[dateOnly] = (salesByDate[dateOnly] || 0) + Number(r[5] || 0);
+      salesByDate[dateOnly] = (salesByDate[dateOnly] || 0) + Number(r["Total Bayar"] || 0);
     }
   });
   
@@ -140,25 +152,9 @@ export default function DashboardPage() {
   // 3. Best selling products
   const productCount: Record<string, number> = {};
   filteredReports.forEach(r => {
-    try {
-      if (r[15] && r[15].startsWith("[")) {
-        const items = JSON.parse(r[15]);
-        items.forEach((i: any) => {
-          productCount[i.name] = (productCount[i.name] || 0) + Number(i.qty);
-        });
-      } else if (r[2]) {
-        // Fallback for older transactions: "Nasi Goreng (2x), Es Teh (1x)"
-        const itemsText = r[2].toString().split(",");
-        itemsText.forEach((it: string) => {
-          const match = it.match(/(.+?)\s*\((\d+)x\)/);
-          if (match) {
-            const name = match[1].trim();
-            const qty = Number(match[2]);
-            productCount[name] = (productCount[name] || 0) + qty;
-          }
-        });
-      }
-    } catch {}
+    parseSaleItems(r).forEach(item => {
+      productCount[item.name] = (productCount[item.name] || 0) + item.qty;
+    });
   });
 
   const bestSellers = Object.keys(productCount)
@@ -170,8 +166,8 @@ export default function DashboardPage() {
   let cash = 0;
   let qris = 0;
   filteredReports.forEach(r => {
-    if (r[6] === "Cash") cash += Number(r[5] || 0);
-    else qris += Number(r[5] || 0);
+    if (r["Metode"] === "Cash") cash += Number(r["Total Bayar"] || 0);
+    else if (r["Metode"] === "QRIS") qris += Number(r["Total Bayar"] || 0);
   });
   const paymentData = [
     { name: "Cash", value: cash, color: "#10b981" },
@@ -185,7 +181,7 @@ export default function DashboardPage() {
   }
   filteredReports.forEach(r => {
     try {
-      const rawDate = r[0] || "";
+      const rawDate = r["Timestamp"] || "";
       const d = parseDateStr(rawDate);
       if (!isNaN(d.getTime())) {
         const hour = `${d.getHours().toString().padStart(2, '0')}:00`;
@@ -204,23 +200,18 @@ export default function DashboardPage() {
   const yestDateStr = yestDateObj.toLocaleDateString("id-ID");
 
   const yesterdayReports = reports.filter(r => {
-    if (r[11] === 'VOID') return false;
+    if (r["Status"] === 'VOID') return false;
     try {
-      const d = parseDateStr(r[0]);
+      const d = parseDateStr(r["Timestamp"]);
       return !isNaN(d.getTime()) && d.toLocaleDateString("id-ID") === yestDateStr;
     } catch { return false; }
   });
 
-  const omzetKemarin = yesterdayReports.reduce((sum, r) => sum + Number(r[5] || 0), 0);
+  const omzetKemarin = yesterdayReports.reduce((sum, r) => sum + Number(r["Total Bayar"] || 0), 0);
   const transaksiKemarin = yesterdayReports.length;
   let produkTerjualKemarin = 0;
   yesterdayReports.forEach(r => {
-    try {
-      if (r[15] && r[15].startsWith("[")) {
-        const items = JSON.parse(r[15]);
-        items.forEach((i: any) => { produkTerjualKemarin += Number(i.qty || 0); });
-      }
-    } catch {}
+    parseSaleItems(r).forEach(item => { produkTerjualKemarin += item.qty; });
   });
 
   const produkTerjualHariIni = Object.values(productCount).reduce((a, b) => a + b, 0);
@@ -242,7 +233,7 @@ export default function DashboardPage() {
 
   const filteredShifts = shifts.filter(s => {
     try {
-      const dateStr = s["Waktu Tutup"] || s["Waktu Buka"] || s[3] || s[2] || "";
+      const dateStr = s["Waktu Tutup"] || s["Waktu Buka"] || "";
       const d = parseDateStr(dateStr);
       if (isNaN(d.getTime())) return false;
       const todayDate = new Date();

@@ -5,10 +5,11 @@ import { ShieldAlert, AlertTriangle, Info, CheckCircle } from "lucide-react";
 import { parseDateStr } from "@/lib/utils";
 
 type SalesReport = unknown[];
+type SalesObjectReport = Record<string, unknown>;
 type ShiftReport = Record<string, unknown> | unknown[];
 
 interface AnomalyAlertProps {
-  salesReports: SalesReport[];
+  salesReports: Array<SalesReport | SalesObjectReport>;
   shiftReports?: ShiftReport[];
 }
 
@@ -22,6 +23,10 @@ interface AnomalyItem {
 
 const textAt = (row: unknown[], index: number) => String(row[index] || "");
 const numberAt = (row: unknown[], index: number) => Number(row[index] || 0);
+const salesText = (row: SalesReport | SalesObjectReport, key: string, index: number) =>
+  Array.isArray(row) ? textAt(row, index) : String(row[key] || "");
+const salesNumber = (row: SalesReport | SalesObjectReport, key: string, index: number) =>
+  Array.isArray(row) ? numberAt(row, index) : Number(row[key] || 0);
 const objectText = (source: Record<string, unknown>, keys: string[], fallback = "") => {
   const value = keys.find((key) => source[key] !== undefined);
   return value ? String(source[value] || fallback) : fallback;
@@ -37,9 +42,9 @@ export default function AnomalyAlert({ salesReports, shiftReports }: AnomalyAler
 
     // 1. Cek Transaksi di luar jam operasional (06:00 - 23:00)
     (salesReports || []).forEach((r, idx) => {
-      if (!Array.isArray(r) || textAt(r, 11) === "VOID") return;
+      if (salesText(r, "Status", 11) === "VOID") return;
       try {
-        const timeStr = textAt(r, 0);
+        const timeStr = salesText(r, "Timestamp", 0);
         const dateObj = parseDateStr(timeStr);
         if (!isNaN(dateObj.getTime())) {
           const hour = dateObj.getHours();
@@ -48,7 +53,7 @@ export default function AnomalyAlert({ salesReports, shiftReports }: AnomalyAler
               id: `off-hour-${idx}`,
               severity: "medium",
               title: "Transaksi di Luar Jam Operasional",
-              detail: `Transaksi #${textAt(r, 1) || idx} senilai Rp ${numberAt(r, 5).toLocaleString("id-ID")} dicatat pada pukul ${hour.toString().padStart(2, '0')}:${dateObj.getMinutes().toString().padStart(2, '0')}.`,
+              detail: `Transaksi #${salesText(r, "ID Transaksi", 1) || idx} senilai Rp ${salesNumber(r, "Total Bayar", 5).toLocaleString("id-ID")} dicatat pada pukul ${hour.toString().padStart(2, '0')}:${dateObj.getMinutes().toString().padStart(2, '0')}.`,
               timestamp: timeStr
             });
           }

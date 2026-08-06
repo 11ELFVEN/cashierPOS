@@ -426,7 +426,7 @@ export const buildTimeSalesWatch = (period: PeriodSalesAnalysis) => {
   ];
 };
 
-export const buildCustomerInterestWatch = (sales: SalesArrayRow[]) => {
+export const buildCustomerInterestWatch = (sales: Array<SalesArrayRow | SalesObjectRow>) => {
   const now = new Date();
   const currentStart = new Date(now);
   currentStart.setDate(currentStart.getDate() - 7);
