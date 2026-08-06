@@ -194,6 +194,36 @@ export default function DashboardPage() {
     qrisPercent: totalOmzet > 0 ? Math.round((qris / totalOmzet) * 100) : 0
   };
 
+  const filteredShifts = shifts.filter(s => {
+    try {
+      const dateStr = s["Waktu Tutup"] || s["Waktu Buka"] || s[3] || s[2] || "";
+      const d = parseDateStr(dateStr);
+      if (isNaN(d.getTime())) return false;
+      const todayDate = new Date();
+      const tDate = d.toLocaleDateString("id-ID");
+      
+      if (filterDate === "Hari Ini") return tDate === todayDate.toLocaleDateString("id-ID");
+      if (filterDate === "Kemarin") {
+        const yest = new Date(todayDate);
+        yest.setDate(yest.getDate() - 1);
+        return tDate === yest.toLocaleDateString("id-ID");
+      }
+      if (filterDate === "Minggu Ini") {
+        const firstDay = new Date(todayDate.setDate(todayDate.getDate() - todayDate.getDay() + 1));
+        return d >= firstDay;
+      }
+      if (filterDate === "Bulan Ini") {
+        return d.getMonth() === new Date().getMonth() && d.getFullYear() === new Date().getFullYear();
+      }
+      if (filterDate === "Pilih Tanggal" && customDate) {
+        const cDate = new Date(customDate);
+        if (isNaN(cDate.getTime())) return true;
+        return d.getFullYear() === cDate.getFullYear() && d.getMonth() === cDate.getMonth() && d.getDate() === cDate.getDate();
+      }
+      return true;
+    } catch { return false; }
+  });
+
   return (
     <DashboardLayout>
       <div className="p-4 lg:p-8 w-full h-full overflow-y-auto space-y-6">
@@ -224,7 +254,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Monitoring Audit & Anomali */}
-        <AnomalyAlert salesReports={filteredReports} shiftReports={shifts} />
+        <AnomalyAlert salesReports={filteredReports} shiftReports={filteredShifts} />
 
         {/* AI Insights Panel */}
         <AIInsightsPanel salesSummary={salesSummary} />

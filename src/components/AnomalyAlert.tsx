@@ -86,7 +86,7 @@ export default function AnomalyAlert({ salesReports, shiftReports }: AnomalyAler
           });
         }
 
-        if (!isNaN(pengeluaran) && pengeluaran > 200000) {
+        if (!isNaN(pengeluaran) && pengeluaran > 500000) {
           list.push({
             id: `exp-large-${idx}`,
             severity: "medium",
