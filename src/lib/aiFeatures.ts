@@ -1,3 +1,4 @@
+// AI Features Helper: Formats sales metrics, historical comparison, daily brief, and anomaly detection.
 import { parseDateStr } from "@/lib/utils";
 
 export type SalesArrayRow = unknown[];
