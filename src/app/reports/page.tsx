@@ -20,7 +20,6 @@ export default function ReportsPage() {
   const [filterDate, setFilterDate] = useState("Hari Ini");
   const [customDate, setCustomDate] = useState("");
 
-  const [salesPage, setSalesPage] = useState(1);
   const [shiftsPage, setShiftsPage] = useState(1);
   const [expensesPage, setExpensesPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
@@ -369,7 +368,7 @@ export default function ReportsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 font-medium text-slate-600">
-                    {filteredSales.slice((salesPage - 1) * ITEMS_PER_PAGE, salesPage * ITEMS_PER_PAGE).map((s, i) => {
+                    {filteredSales.map((s, i) => {
                       const items = parseItems(s["Item Terjual"]);
                       const firstItem = items[0] || "-";
                       const moreCount = items.length - 1;
@@ -410,16 +409,9 @@ export default function ReportsPage() {
                     {filteredSales.length === 0 && <tr><td colSpan={10} className="px-4 py-8 text-center text-slate-400 text-sm">Belum ada transaksi.</td></tr>}
                   </tbody>
                 </table>
-                {filteredSales.length > ITEMS_PER_PAGE && (
-                  <div className="flex items-center justify-between px-4 py-3 bg-white border-t border-slate-100 text-xs">
-                    <span className="text-slate-600 font-bold">
-                      Halaman {salesPage} dari {Math.ceil(filteredSales.length / ITEMS_PER_PAGE)} <span className="text-slate-400 font-normal">({filteredSales.length} transaksi)</span>
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button disabled={salesPage === 1} onClick={() => setSalesPage(p => Math.max(1, p - 1))} className="p-1.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 hover:border-slate-300 disabled:opacity-30 transition-colors"><ChevronLeft className="w-4 h-4" /></button>
-                      <span className="px-3 py-1 font-bold text-slate-800 bg-slate-50 rounded-md border border-slate-200">{salesPage}</span>
-                      <button disabled={salesPage >= Math.ceil(filteredSales.length / ITEMS_PER_PAGE)} onClick={() => setSalesPage(p => p + 1)} className="p-1.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 hover:border-slate-300 disabled:opacity-30 transition-colors"><ChevronRight className="w-4 h-4" /></button>
-                    </div>
+                {filteredSales.length > 0 && (
+                  <div className="px-4 py-3 bg-white border-t border-slate-100 text-xs text-slate-600 font-bold">
+                    Menampilkan {filteredSales.length} transaksi sesuai filter {filterDate}.
                   </div>
                 )}
               </div>
