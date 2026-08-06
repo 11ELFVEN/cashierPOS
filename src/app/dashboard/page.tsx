@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
-import { parseDateStr } from "@/lib/utils";
+import { parseDateStr, safeLocalStorage } from "@/lib/utils";
 import { Loader2, TrendingUp, Package, Banknote, Calendar as CalendarIcon, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
@@ -56,15 +56,15 @@ export default function DashboardPage() {
 
   const fetchReports = async () => {
     try {
-      if (typeof window !== "undefined") {
-        const cached = localStorage.getItem("wnb_getReports_cache");
-        if (cached) {
+      const cached = safeLocalStorage.getItem("wnb_getReports_cache");
+      if (cached) {
+        try {
           const cachedReports = JSON.parse(cached);
           if (cachedReports?.data?.sales?.length > 1) {
             applyReportsResponse(cachedReports);
             setLoading(false);
           }
-        }
+        } catch {}
       }
 
       const res = await apiFetch("getReports");

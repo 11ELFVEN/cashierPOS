@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Sparkles, TrendingUp, ShoppingBag, Clock, RefreshCw, AlertCircle } from "lucide-react";
 
+import { safeLocalStorage } from "@/lib/utils";
+
 interface AIInsight {
   type: "trend" | "combo" | "demand" | "peak";
   title: string;
@@ -66,7 +68,7 @@ export default function AIInsightsPanel({ salesSummary }: AIInsightsPanelProps) 
     // 1. Cek Caching di localStorage
     if (!forceRefresh) {
       try {
-        const cachedStr = localStorage.getItem(cacheKey);
+        const cachedStr = safeLocalStorage.getItem(cacheKey);
         if (cachedStr) {
           const cachedData = JSON.parse(cachedStr);
           const now = Date.now();
@@ -98,7 +100,7 @@ export default function AIInsightsPanel({ salesSummary }: AIInsightsPanelProps) 
         setInsights(safeInsights);
         const timestamp = Date.now();
         setLastUpdated(new Date(timestamp).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }));
-        localStorage.setItem(cacheKey, JSON.stringify({ timestamp, insights: safeInsights }));
+        safeLocalStorage.setItem(cacheKey, JSON.stringify({ timestamp, insights: safeInsights }));
       } else {
         setErrorMsg(json.message || "Gagal mendapatkan analisis AI.");
       }

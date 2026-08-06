@@ -45,6 +45,8 @@ interface AppState {
   clearOfflineQueue: () => void;
 }
 
+import { safeLocalStorage } from './utils';
+
 const SESSION_DURATION = 14 * 24 * 60 * 60 * 1000; // 14 hari dalam milidetik
 
 export const useAppStore = create<AppState>()(
@@ -88,7 +90,11 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'wnb-kasir-storage',
-      storage: createJSONStorage(() => localStorage), 
+      storage: createJSONStorage(() => ({
+        getItem: (name) => safeLocalStorage.getItem(name),
+        setItem: (name, value) => safeLocalStorage.setItem(name, value),
+        removeItem: (name) => safeLocalStorage.removeItem(name),
+      })), 
       onRehydrateStorage: () => (state) => {
         if (state && state.loginTime) {
           const now = Date.now();
