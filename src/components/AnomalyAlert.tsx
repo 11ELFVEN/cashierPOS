@@ -46,36 +46,52 @@ export default function AnomalyAlert({ salesReports, shiftReports }: AnomalyAler
     // 2. Cek Log Shift (Void > 5 atau Selisih Kas Minus Besar)
     if (shiftReports && shiftReports.length > 0) {
       shiftReports.forEach((s, idx) => {
-        const kasir = s[1] || "Kasir";
-        const selisih = Number(s[6] || 0);
-        const voidCount = Number(s[8] || 0);
-        const voidTotal = Number(s[9] || 0);
-        const pengeluaran = Number(s[10] || 0);
+        const isObj = typeof s === "object" && !Array.isArray(s);
+        
+        const shiftId = isObj ? (s.Shift_ID || s["ID Shift"] || s.shiftId || `SHF-${idx}`) : (s[0] || `SHF-${idx}`);
+        const kasir = isObj ? (s.Kasir || s["Nama Kasir"] || s.kasir || "Kasir") : (s[1] || "Kasir");
+        
+        const selisih = isObj 
+          ? Number(s.Selisih || s["Selisih Kas"] || s.selisih || 0) 
+          : Number(s[7] !== undefined ? s[7] : s[6] || 0);
+          
+        const voidCount = isObj 
+          ? Number(s["Void Count"] || s["Jumlah Void"] || s.voidCount || 0) 
+          : Number(s[9] !== undefined ? s[9] : s[8] || 0);
+          
+        const voidTotal = isObj 
+          ? Number(s["Void Total"] || s["Total Void"] || s.voidTotal || 0) 
+          : Number(s[10] !== undefined ? s[10] : 0);
+          
+        const pengeluaran = isObj 
+          ? Number(s["Total Pengeluaran"] || s["Pengeluaran"] || s.pengeluaran || 0) 
+          : Number(s[11] !== undefined ? s[11] : 0);
 
-        if (voidCount > 5) {
+        if (!isNaN(voidCount) && voidCount > 5) {
+          const safeVoidTotal = isNaN(voidTotal) ? 0 : voidTotal;
           list.push({
             id: `high-void-${idx}`,
             severity: "high",
             title: "Peringatan Void Berlebih",
-            detail: `Shift ${s[0] || ""} (${kasir}) mencatat ${voidCount} kali void transaksi senilai Rp ${voidTotal.toLocaleString("id-ID")}.`
+            detail: `Shift ${shiftId} (${kasir}) mencatat ${voidCount} kali void transaksi senilai Rp ${safeVoidTotal.toLocaleString("id-ID")}.`
           });
         }
 
-        if (selisih < -50000) {
+        if (!isNaN(selisih) && selisih < -50000) {
           list.push({
             id: `kas-minus-${idx}`,
             severity: "high",
             title: "Selisih Kas Negatif Signifikan",
-            detail: `Shift ${s[0] || ""} (${kasir}) mengalami selisih kas minus Rp ${Math.abs(selisih).toLocaleString("id-ID")}.`
+            detail: `Shift ${shiftId} (${kasir}) mengalami selisih kas minus Rp ${Math.abs(selisih).toLocaleString("id-ID")}.`
           });
         }
 
-        if (pengeluaran > 200000) {
+        if (!isNaN(pengeluaran) && pengeluaran > 200000) {
           list.push({
             id: `exp-large-${idx}`,
             severity: "medium",
             title: "Pengeluaran Kas Cukup Besar",
-            detail: `Shift ${s[0] || ""} (${kasir}) mencatat pengeluaran operasional Rp ${pengeluaran.toLocaleString("id-ID")}.`
+            detail: `Shift ${shiftId} (${kasir}) mencatat pengeluaran operasional Rp ${pengeluaran.toLocaleString("id-ID")}.`
           });
         }
       });

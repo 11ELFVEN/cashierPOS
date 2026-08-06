@@ -34,7 +34,15 @@ export default function DashboardPage() {
         setReports(res.data.sales.slice(1));
       }
       if (res.success && res.data?.shifts?.length > 1) {
-        setShifts(res.data.shifts.slice(1));
+        const headers = res.data.shifts[0];
+        const mappedShifts = res.data.shifts.slice(1).map((row: any) => {
+          const obj: any = {};
+          headers.forEach((h: string, i: number) => {
+            obj[h.trim()] = row[i];
+          });
+          return obj;
+        });
+        setShifts(mappedShifts);
       }
     } catch (e) {
       console.error(e);
@@ -222,7 +230,7 @@ export default function DashboardPage() {
         <AIInsightsPanel salesSummary={salesSummary} />
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
           <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
             <div className="w-12 h-12 bg-green-50 rounded-xl flex items-center justify-center text-green-500 shrink-0"><Banknote className="w-6 h-6" /></div>
             <div>
@@ -249,6 +257,24 @@ export default function DashboardPage() {
             <div>
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Rata-rata Order</p>
               <p className="text-lg font-black text-slate-800">{fRp(totalTransaksi > 0 ? Math.round(totalOmzet / totalTransaksi) : 0)}</p>
+            </div>
+          </div>
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+            <div className="w-12 h-12 bg-rose-50 rounded-xl flex items-center justify-center text-rose-500 shrink-0"><StarIcon /></div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Penjualan Terbanyak</p>
+              <p className="text-sm font-black text-slate-800 truncate" title={bestSellers.length > 0 ? `${bestSellers[0].name} (${bestSellers[0].qty})` : "-"}>
+                {bestSellers.length > 0 ? `${bestSellers[0].name} (${bestSellers[0].qty})` : "-"}
+              </p>
+            </div>
+          </div>
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+            <div className="w-12 h-12 bg-sky-50 rounded-xl flex items-center justify-center text-sky-500 shrink-0"><ClockIcon /></div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Waktu Krusial</p>
+              <p className="text-sm font-black text-slate-800 truncate" title={peakHourItem.hour !== "-" ? `${peakHourItem.hour} (${peakHourItem.transaksi} trx)` : "-"}>
+                {peakHourItem.hour !== "-" ? `${peakHourItem.hour} (${peakHourItem.transaksi} trx)` : "-"}
+              </p>
             </div>
           </div>
         </div>

@@ -16,4 +16,4 @@ export function getAIClient() {
   });
 }
 
-export const DEFAULT_AI_MODEL = process.env.AI_MODEL || "gpt-oss-120b";
+export const DEFAULT_AI_MODEL = process.env.AI_MODEL || "llama-3.3-70b-versatile";
