@@ -178,14 +178,14 @@ export default function ExpensesPage() {
                 </tbody>
               </table>
               {expenses.length > ITEMS_PER_PAGE && (
-                <div className="flex items-center justify-between px-6 py-3 bg-slate-50 border-t border-slate-100 text-xs">
-                  <span className="text-slate-500 font-bold">
-                    Halaman {currentPage} dari {Math.ceil(expenses.length / ITEMS_PER_PAGE)} ({expenses.length} pengeluaran)
+                <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-slate-100 text-xs">
+                  <span className="text-slate-600 font-bold">
+                    Halaman {currentPage} dari {Math.ceil(expenses.length / ITEMS_PER_PAGE)} <span className="text-slate-400 font-normal">({expenses.length} pengeluaran)</span>
                   </span>
-                  <div className="flex items-center gap-1">
-                    <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => Math.max(1, p - 1))} className="p-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"><ChevronLeft className="w-4 h-4" /></button>
-                    <span className="px-2 font-bold">{currentPage}</span>
-                    <button disabled={currentPage >= Math.ceil(expenses.length / ITEMS_PER_PAGE)} onClick={() => setCurrentPage(p => p + 1)} className="p-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"><ChevronRight className="w-4 h-4" /></button>
+                  <div className="flex items-center gap-2">
+                    <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => Math.max(1, p - 1))} className="p-1.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 hover:border-slate-300 disabled:opacity-30 transition-colors"><ChevronLeft className="w-4 h-4" /></button>
+                    <span className="px-3 py-1 font-bold text-slate-800 bg-slate-50 rounded-md border border-slate-200">{currentPage}</span>
+                    <button disabled={currentPage >= Math.ceil(expenses.length / ITEMS_PER_PAGE)} onClick={() => setCurrentPage(p => p + 1)} className="p-1.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 hover:border-slate-300 disabled:opacity-30 transition-colors"><ChevronRight className="w-4 h-4" /></button>
                   </div>
                 </div>
               )}
