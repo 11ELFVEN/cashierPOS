@@ -6,7 +6,7 @@ import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { swalHtml, swalError, swalSuccess, swalConfirm, parseDateStr } from "@/lib/utils";
 import Swal from "sweetalert2";
-import { Loader2, TrendingUp, Printer, Banknote, CreditCard, AlertTriangle, Clock, XCircle, Download, Calendar } from "lucide-react";
+import { Loader2, TrendingUp, Printer, Banknote, CreditCard, AlertTriangle, Clock, XCircle, Download, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 
@@ -18,6 +18,11 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [filterDate, setFilterDate] = useState("Hari Ini");
   const [customDate, setCustomDate] = useState("");
+
+  const [salesPage, setSalesPage] = useState(1);
+  const [shiftsPage, setShiftsPage] = useState(1);
+  const [expensesPage, setExpensesPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
 
   useEffect(() => { fetchReports(); }, []);
 
@@ -342,7 +347,7 @@ export default function ReportsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 font-medium text-slate-600">
-                    {filteredSales.map((s, i) => {
+                    {filteredSales.slice((salesPage - 1) * ITEMS_PER_PAGE, salesPage * ITEMS_PER_PAGE).map((s, i) => {
                       const items = parseItems(s["Item Terjual"]);
                       const firstItem = items[0] || "-";
                       const moreCount = items.length - 1;
@@ -383,6 +388,18 @@ export default function ReportsPage() {
                     {filteredSales.length === 0 && <tr><td colSpan={10} className="px-4 py-8 text-center text-slate-400 text-sm">Belum ada transaksi.</td></tr>}
                   </tbody>
                 </table>
+                {filteredSales.length > ITEMS_PER_PAGE && (
+                  <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50 border-t border-slate-100 text-xs">
+                    <span className="text-slate-500 font-bold">
+                      Halaman {salesPage} dari {Math.ceil(filteredSales.length / ITEMS_PER_PAGE)} ({filteredSales.length} transaksi)
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button disabled={salesPage === 1} onClick={() => setSalesPage(p => Math.max(1, p - 1))} className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"><ChevronLeft className="w-4 h-4" /></button>
+                      <span className="px-2 font-bold">{salesPage}</span>
+                      <button disabled={salesPage >= Math.ceil(filteredSales.length / ITEMS_PER_PAGE)} onClick={() => setSalesPage(p => p + 1)} className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"><ChevronRight className="w-4 h-4" /></button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -400,7 +417,7 @@ export default function ReportsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 font-medium text-slate-600">
-                    {shifts.map((s, i) => {
+                    {shifts.slice((shiftsPage - 1) * ITEMS_PER_PAGE, shiftsPage * ITEMS_PER_PAGE).map((s, i) => {
                       const sel = Number(s["Selisih"] || 0);
                       const shiftExpenses = expenses.filter(e => e["Shift_ID"] === s["Shift_ID"]);
                       const expensesList = shiftExpenses.map(e => e["Keterangan"]).join(", ");
@@ -427,6 +444,18 @@ export default function ReportsPage() {
                     {shifts.length === 0 && <tr><td colSpan={10} className="px-4 py-8 text-center text-slate-400 text-sm">Belum ada shift ditutup.</td></tr>}
                   </tbody>
                 </table>
+                {shifts.length > ITEMS_PER_PAGE && (
+                  <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50 border-t border-slate-100 text-xs">
+                    <span className="text-slate-500 font-bold">
+                      Halaman {shiftsPage} dari {Math.ceil(shifts.length / ITEMS_PER_PAGE)} ({shifts.length} shift)
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button disabled={shiftsPage === 1} onClick={() => setShiftsPage(p => Math.max(1, p - 1))} className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"><ChevronLeft className="w-4 h-4" /></button>
+                      <span className="px-2 font-bold">{shiftsPage}</span>
+                      <button disabled={shiftsPage >= Math.ceil(shifts.length / ITEMS_PER_PAGE)} onClick={() => setShiftsPage(p => p + 1)} className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"><ChevronRight className="w-4 h-4" /></button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
             
@@ -445,7 +474,7 @@ export default function ReportsPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50 font-medium text-slate-600">
-                      {expenses.map((e, i) => (
+                      {expenses.slice((expensesPage - 1) * ITEMS_PER_PAGE, expensesPage * ITEMS_PER_PAGE).map((e, i) => (
                         <tr key={i} className="hover:bg-slate-50">
                           <td className="px-3 py-2.5 whitespace-nowrap">{formatTime(e["Timestamp"])}</td>
                           <td className="px-3 py-2.5 font-bold text-slate-800">{e["Kasir"]}</td>
@@ -455,6 +484,18 @@ export default function ReportsPage() {
                       ))}
                     </tbody>
                   </table>
+                  {expenses.length > ITEMS_PER_PAGE && (
+                    <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50 border-t border-slate-100 text-xs">
+                      <span className="text-slate-500 font-bold">
+                        Halaman {expensesPage} dari {Math.ceil(expenses.length / ITEMS_PER_PAGE)} ({expenses.length} pengeluaran)
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button disabled={expensesPage === 1} onClick={() => setExpensesPage(p => Math.max(1, p - 1))} className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"><ChevronLeft className="w-4 h-4" /></button>
+                        <span className="px-2 font-bold">{expensesPage}</span>
+                        <button disabled={expensesPage >= Math.ceil(expenses.length / ITEMS_PER_PAGE)} onClick={() => setExpensesPage(p => p + 1)} className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"><ChevronRight className="w-4 h-4" /></button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

@@ -5,13 +5,15 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { swalHtml, swalError, swalSuccess, swalConfirm, parseDateStr } from "@/lib/utils";
-import { Loader2, Plus, ArrowDownCircle } from "lucide-react";
+import { Loader2, Plus, ArrowDownCircle, ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function ExpensesPage() {
   const user = useAppStore(s => s.user);
   const activeShift = useAppStore(s => s.activeShift);
   const [expenses, setExpenses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
   
   const [nominal, setNominal] = useState("");
   const [keterangan, setKeterangan] = useState("");
@@ -164,7 +166,7 @@ export default function ExpensesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {expenses.map((e, i) => (
+                  {expenses.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE).map((e, i) => (
                     <tr key={i} className="hover:bg-slate-50 transition-colors">
                       <td className="p-4 text-sm text-slate-600 whitespace-nowrap">{formatTime(e["Timestamp"])}</td>
                       <td className="p-4 text-sm text-slate-800 font-medium">{e["Keterangan"]}</td>
@@ -175,6 +177,18 @@ export default function ExpensesPage() {
                   ))}
                 </tbody>
               </table>
+              {expenses.length > ITEMS_PER_PAGE && (
+                <div className="flex items-center justify-between px-6 py-3 bg-slate-50 border-t border-slate-100 text-xs">
+                  <span className="text-slate-500 font-bold">
+                    Halaman {currentPage} dari {Math.ceil(expenses.length / ITEMS_PER_PAGE)} ({expenses.length} pengeluaran)
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => Math.max(1, p - 1))} className="p-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"><ChevronLeft className="w-4 h-4" /></button>
+                    <span className="px-2 font-bold">{currentPage}</span>
+                    <button disabled={currentPage >= Math.ceil(expenses.length / ITEMS_PER_PAGE)} onClick={() => setCurrentPage(p => p + 1)} className="p-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"><ChevronRight className="w-4 h-4" /></button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
