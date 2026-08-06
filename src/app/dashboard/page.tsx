@@ -11,10 +11,14 @@ import {
   BarChart, Bar, Legend, PieChart, Pie, Cell
 } from "recharts";
 
+import AIInsightsPanel from "@/components/AIInsightsPanel";
+import AnomalyAlert from "@/components/AnomalyAlert";
+
 export default function DashboardPage() {
   const user = useAppStore(s => s.user);
   const [loading, setLoading] = useState(true);
   const [reports, setReports] = useState<any[]>([]);
+  const [shifts, setShifts] = useState<any[]>([]);
   const [filterDate, setFilterDate] = useState("Bulan Ini");
   const [customDate, setCustomDate] = useState("");
   
@@ -28,6 +32,9 @@ export default function DashboardPage() {
       const res = await apiFetch("getReports");
       if (res.success && res.data?.sales?.length > 1) {
         setReports(res.data.sales.slice(1));
+      }
+      if (res.success && res.data?.shifts?.length > 1) {
+        setShifts(res.data.shifts.slice(1));
       }
     } catch (e) {
       console.error(e);
@@ -167,6 +174,18 @@ export default function DashboardPage() {
   });
   const peakHoursData = Object.keys(hourlyCount).map(hour => ({ hour, transaksi: hourlyCount[hour] }));
 
+  const peakHourItem = peakHoursData.reduce((max, curr) => curr.transaksi > max.transaksi ? curr : max, { hour: "-", transaksi: 0 });
+
+  const salesSummary = {
+    filterDate,
+    totalOmzet,
+    totalTransaksi,
+    topMenu: bestSellers.map(b => `${b.name}: ${b.qty} porsi`),
+    peakHour: peakHourItem.hour !== "-" ? `${peakHourItem.hour} (${peakHourItem.transaksi} transaksi)` : "-",
+    cashPercent: totalOmzet > 0 ? Math.round((cash / totalOmzet) * 100) : 0,
+    qrisPercent: totalOmzet > 0 ? Math.round((qris / totalOmzet) * 100) : 0
+  };
+
   return (
     <DashboardLayout>
       <div className="p-4 lg:p-8 w-full h-full overflow-y-auto space-y-6">
@@ -195,6 +214,12 @@ export default function DashboardPage() {
             </select>
           </div>
         </div>
+
+        {/* Monitoring Audit & Anomali */}
+        <AnomalyAlert salesReports={filteredReports} shiftReports={shifts} />
+
+        {/* AI Insights Panel */}
+        <AIInsightsPanel salesSummary={salesSummary} />
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

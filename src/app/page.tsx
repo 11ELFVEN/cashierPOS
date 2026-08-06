@@ -228,6 +228,37 @@ export default function POSPage() {
         const shopName = warungConfig?.name || "WNB KASIR";
         const kasirName = user.nama || user.email;
         
+        // Smart Receipt Helpers (Tanpa Emoji)
+        const getSmartGreeting = () => {
+          const hour = new Date().getHours();
+          if (hour >= 5 && hour < 10) return "Selamat sarapan! Semoga harimu menyenangkan.";
+          if (hour >= 10 && hour < 15) return "Selamat makan siang! Selamat menikmati hidangan.";
+          if (hour >= 15 && hour < 18) return "Selamat bersantai dan rehat sore.";
+          if (hour >= 18 && hour < 22) return "Selamat makan malam bersama keluarga.";
+          return "Terima kasih banyak sudah mampir.";
+        };
+
+        const getSmartRecommendation = (cartItems: any[], allProducts: any[]) => {
+          const hasFood = cartItems.some(i => i.category === "Makanan");
+          const hasDrink = cartItems.some(i => i.category === "Minuman");
+          
+          if (hasFood && !hasDrink) {
+            const drink = allProducts.find(p => p.category === "Minuman" && p.available);
+            if (drink) return `Saran: Pas dipadukan dengan ${drink.name}.`;
+            return "Saran: Pas dipadukan dengan minuman segar.";
+          }
+          
+          const totalQty = cartItems.reduce((acc, item) => acc + item.qty, 0);
+          if (totalQty >= 4) {
+            return "Terima kasih atas pesanan besarnya.";
+          }
+          
+          return null;
+        };
+
+        const smartGreeting = getSmartGreeting();
+        const smartRec = getSmartRecommendation(cart, products);
+
         // Build item lines for print text
         const itemLines = cart.map(i => {
           const disc = getItemDiscount(i);
@@ -235,9 +266,11 @@ export default function POSPage() {
           if (disc > 0) line += `\n  Diskon: -${formatRp(disc)}`;
           return line;
         }).join("\n");
-        
+
         let printText = `${shopName}\n${"=".repeat(32)}\n${waktu}\nKasir: ${kasirName}\nNo: ${idTransaksi}\n${"-".repeat(32)}\n${itemLines}\n${"-".repeat(32)}\nSubtotal: ${formatRp(subtotal)}${totalDiskonItem > 0 ? `\nDiskon Item: -${formatRp(totalDiskonItem)}` : ""}${totalDiskonGlobal > 0 ? `\nDiskon Global: -${formatRp(totalDiskonGlobal)}` : ""}\nTOTAL: ${formatRp(totalBayar)}\n${"-".repeat(32)}\nBayar (${metode}): ${formatRp(uang)}${kembali > 0 ? `\nKembali: ${formatRp(kembali)}` : ""}`;
         if (catatan) printText += `\n\nCatatan:\n${catatan}`;
+        printText += `\n${"=".repeat(32)}\n${smartGreeting}`;
+        if (smartRec) printText += `\n${smartRec}`;
         printText += `\n${"=".repeat(32)}\n${warungConfig?.footer || "Terima Kasih!"}`;
         
         // Build visual receipt HTML
@@ -300,8 +333,13 @@ export default function POSPage() {
                   <span>Catatan:</span><br/><i style="color:#334155">${catatan}</i>
                 </div>` : ""}
               </div>
+
+              <div style="text-align:center;font-size:10px;color:#475569;margin-top:8px;padding-top:6px;border-top:1px dashed #e2e8f0;">
+                <div style="font-weight:600;">${smartGreeting}</div>
+                ${smartRec ? `<div style="font-style:italic;color:#64748b;margin-top:2px;">${smartRec}</div>` : ""}
+              </div>
               
-              <div style="text-align:center;font-size:10px;color:#94a3b8;margin-top:12px;font-style:italic;">
+              <div style="text-align:center;font-size:10px;color:#94a3b8;margin-top:8px;font-style:italic;">
                 ${warungConfig?.footer || "Terima Kasih!"}
               </div>
             </div>
