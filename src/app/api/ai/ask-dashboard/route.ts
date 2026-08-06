@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     }
 
     const systemPrompt = `Anda adalah analis dashboard WNB Kasir.
-Jawab pertanyaan owner berdasarkan konteks ringkasan yang diberikan.
+Jawab pertanyaan pengguna berdasarkan konteks ringkasan yang diberikan.
 
 ATURAN STRICT:
 1. Dilarang memakai emoji atau emoticon.
@@ -62,4 +62,3 @@ ATURAN STRICT:
     }, { status: 500 });
   }
 }
-

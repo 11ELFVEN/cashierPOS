@@ -28,23 +28,35 @@ export default function DashboardPage() {
     else setLoading(false);
   }, [user]);
 
+  const applyReportsResponse = (res: any) => {
+    if (res.success && res.data?.sales?.length > 1) {
+      setReports(res.data.sales.slice(1));
+    }
+    if (res.success && res.data?.shifts?.length > 1) {
+      const headers = res.data.shifts[0];
+      const mappedShifts = res.data.shifts.slice(1).map((row: any) => {
+        const obj: any = {};
+        headers.forEach((h: string, i: number) => {
+          obj[h.trim()] = row[i];
+        });
+        return obj;
+      });
+      setShifts(mappedShifts);
+    }
+  };
+
   const fetchReports = async () => {
     try {
+      if (typeof window !== "undefined") {
+        const cached = localStorage.getItem("wnb_getReports_cache");
+        if (cached) {
+          applyReportsResponse(JSON.parse(cached));
+          setLoading(false);
+        }
+      }
+
       const res = await apiFetch("getReports");
-      if (res.success && res.data?.sales?.length > 1) {
-        setReports(res.data.sales.slice(1));
-      }
-      if (res.success && res.data?.shifts?.length > 1) {
-        const headers = res.data.shifts[0];
-        const mappedShifts = res.data.shifts.slice(1).map((row: any) => {
-          const obj: any = {};
-          headers.forEach((h: string, i: number) => {
-            obj[h.trim()] = row[i];
-          });
-          return obj;
-        });
-        setShifts(mappedShifts);
-      }
+      applyReportsResponse(res);
     } catch (e) {
       console.error(e);
     } finally {
@@ -290,8 +302,14 @@ export default function DashboardPage() {
         {/* Monitoring Audit & Anomali */}
         <AnomalyAlert salesReports={filteredReports} shiftReports={filteredShifts} />
 
-        {/* AI Owner Toolkit */}
-        <AIDashboardToolkit salesSummary={salesSummary} allSalesReports={reports} shiftReports={filteredShifts} />
+        {/* AI Toolkit */}
+        <AIDashboardToolkit
+          salesSummary={salesSummary}
+          allSalesReports={reports}
+          shiftReports={filteredShifts}
+          filterDate={filterDate}
+          customDate={customDate}
+        />
 
         {/* AI Insights Panel */}
         <AIInsightsPanel salesSummary={salesSummary} />

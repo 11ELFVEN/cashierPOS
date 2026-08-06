@@ -25,20 +25,20 @@ export const apiFetch = async (action: string, payload: any = {}) => {
     }
 
     const parsed = await response.json();
-    if (action === "getData" && parsed.success) {
+    if ((action === "getData" || action === "getReports") && parsed.success) {
       if (typeof window !== "undefined") {
-        localStorage.setItem("wnb_getData_cache", JSON.stringify(parsed));
+        localStorage.setItem(`wnb_${action}_cache`, JSON.stringify(parsed));
       }
     }
     return parsed;
   } catch (error: any) {
     if (error.name === "TypeError" && error.message.includes("fetch")) {
       // Offline / Network Error
-      if (action === "getData") {
+      if (action === "getData" || action === "getReports") {
         if (typeof window !== "undefined") {
-          const cached = localStorage.getItem("wnb_getData_cache");
+          const cached = localStorage.getItem(`wnb_${action}_cache`);
           if (cached) {
-            console.log("Offline Mode: Using cached getData");
+            console.log(`Offline Mode: Using cached ${action}`);
             return JSON.parse(cached);
           }
         }

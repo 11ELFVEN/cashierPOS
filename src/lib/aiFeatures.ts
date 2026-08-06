@@ -43,6 +43,19 @@ export interface HistoricalSalesAnalysis {
   dayHourPattern: string[];
 }
 
+export interface PeriodSalesAnalysis {
+  label: string;
+  previousLabel: string;
+  current: SalesMetrics;
+  previous: SalesMetrics;
+  bestCurrentHour: string;
+  bestHistoricalHour: string;
+  bestHistoricalDay: string;
+  omzetChangePercent: number | null;
+  transactionChangePercent: number | null;
+  dayHourPattern: string[];
+}
+
 const fRp = (n: number) => `Rp ${Number(n || 0).toLocaleString("id-ID")}`;
 
 const getArrayValue = (row: SalesArrayRow, index: number) => row[index];
@@ -58,6 +71,27 @@ const sameDate = (a: Date, b: Date) =>
 const startOfDay = (date: Date) => {
   const copy = new Date(date);
   copy.setHours(0, 0, 0, 0);
+  return copy;
+};
+
+const endOfDay = (date: Date) => {
+  const copy = new Date(date);
+  copy.setHours(23, 59, 59, 999);
+  return copy;
+};
+
+const startOfWeek = (date: Date) => {
+  const copy = startOfDay(date);
+  const day = copy.getDay() || 7;
+  copy.setDate(copy.getDate() - day + 1);
+  return copy;
+};
+
+const startOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
+
+const addDays = (date: Date, days: number) => {
+  const copy = new Date(date);
+  copy.setDate(copy.getDate() + days);
   return copy;
 };
 
@@ -233,54 +267,162 @@ export const buildHistoricalSalesAnalysis = (sales: Array<SalesArrayRow | SalesO
   };
 };
 
-export const buildDailyBrief = (salesSummary: Record<string, unknown> | null, history?: HistoricalSalesAnalysis) => {
-  if (!salesSummary && !history) return [];
-  const today = history?.today;
-  const last7 = history?.last7Days;
-  const previous7 = history?.previous7Days;
-  const omzet = today?.totalOmzet ?? Number(salesSummary?.totalOmzetHariIni || 0);
-  const trx = today?.totalTransaksi ?? Number(salesSummary?.totalTransaksiHariIni || 0);
-  const topMenu = last7?.topMenu[0] ? `${last7.topMenu[0].name}: ${last7.topMenu[0].qty} porsi dalam 7 hari` : Array.isArray(salesSummary?.topMenu) && salesSummary.topMenu.length > 0 ? String(salesSummary.topMenu[0]) : "-";
-  const peakHour = history?.bestHistoricalHour && history.bestHistoricalHour !== "-" ? `${history.bestHistoricalHour} historis` : String(salesSummary?.peakHour || "-");
-  const dominant = last7 ? `${last7.dominantPayment} dalam 7 hari` : Number(salesSummary?.cashPercent || 0) >= Number(salesSummary?.qrisPercent || 0) ? `Cash ${Number(salesSummary?.cashPercent || 0)}%` : `QRIS ${Number(salesSummary?.qrisPercent || 0)}%`;
-  const weeklyTrend = history?.omzet7DayChangePercent === null
-    ? "belum ada pembanding 7 hari sebelumnya"
-    : `${history?.omzet7DayChangePercent ?? 0}% vs 7 hari sebelumnya`;
-  const yesterdayText = history?.yesterday ? `${fRp(history.yesterday.totalOmzet)} kemarin` : `${fRp(Number(salesSummary?.omzetKemarin || 0))} kemarin`;
+const getPeriodRange = (filterDate: string, customDate?: string) => {
+  const now = new Date();
+  const todayStart = startOfDay(now);
+  const selectedCustomDate = customDate ? parseDateStr(customDate) : null;
+
+  if (filterDate === "Hari Ini") {
+    return {
+      label: "Hari Ini",
+      previousLabel: "Kemarin",
+      currentStart: todayStart,
+      currentEnd: now,
+      previousStart: startOfDay(addDays(now, -1)),
+      previousEnd: endOfDay(addDays(now, -1)),
+    };
+  }
+
+  if (filterDate === "Kemarin") {
+    return {
+      label: "Kemarin",
+      previousLabel: "Hari Sebelumnya",
+      currentStart: startOfDay(addDays(now, -1)),
+      currentEnd: endOfDay(addDays(now, -1)),
+      previousStart: startOfDay(addDays(now, -2)),
+      previousEnd: endOfDay(addDays(now, -2)),
+    };
+  }
+
+  if (filterDate === "Minggu Ini") {
+    const currentStart = startOfWeek(now);
+    return {
+      label: "Minggu Ini",
+      previousLabel: "Minggu Lalu",
+      currentStart,
+      currentEnd: now,
+      previousStart: addDays(currentStart, -7),
+      previousEnd: new Date(currentStart.getTime() - 1),
+    };
+  }
+
+  if (filterDate === "Bulan Ini") {
+    const currentStart = startOfMonth(now);
+    const previousStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const previousEnd = new Date(currentStart.getTime() - 1);
+    return {
+      label: "Bulan Ini",
+      previousLabel: "Bulan Lalu",
+      currentStart,
+      currentEnd: now,
+      previousStart,
+      previousEnd,
+    };
+  }
+
+  if (filterDate === "Pilih Tanggal" && selectedCustomDate && !isNaN(selectedCustomDate.getTime())) {
+    return {
+      label: selectedCustomDate.toLocaleDateString("id-ID"),
+      previousLabel: "Tanggal Sebelumnya",
+      currentStart: startOfDay(selectedCustomDate),
+      currentEnd: endOfDay(selectedCustomDate),
+      previousStart: startOfDay(addDays(selectedCustomDate, -1)),
+      previousEnd: endOfDay(addDays(selectedCustomDate, -1)),
+    };
+  }
+
+  return {
+    label: "Semua Waktu",
+    previousLabel: "Pembanding",
+    currentStart: new Date(0),
+    currentEnd: now,
+    previousStart: new Date(0),
+    previousEnd: new Date(0),
+  };
+};
+
+const rowsInRange = (sales: Array<SalesArrayRow | SalesObjectRow>, start: Date, end: Date) =>
+  sales.filter((row) => {
+    if (!isActiveSale(row)) return false;
+    const date = getSaleDate(row);
+    return !isNaN(date.getTime()) && date >= start && date <= end;
+  });
+
+export const buildPeriodSalesAnalysis = (
+  sales: Array<SalesArrayRow | SalesObjectRow>,
+  filterDate: string,
+  customDate?: string
+): PeriodSalesAnalysis => {
+  const range = getPeriodRange(filterDate, customDate);
+  const activeSales = sales.filter(isActiveSale);
+  const currentRows = rowsInRange(activeSales, range.currentStart, range.currentEnd);
+  const previousRows = filterDate === "Semua Waktu" ? [] : rowsInRange(activeSales, range.previousStart, range.previousEnd);
+  const historical = buildHistoricalSalesAnalysis(activeSales);
+  const current = buildSalesMetrics(currentRows);
+  const previous = buildSalesMetrics(previousRows);
+
+  return {
+    label: range.label,
+    previousLabel: range.previousLabel,
+    current,
+    previous,
+    bestCurrentHour: current.peakHour,
+    bestHistoricalHour: historical.bestHistoricalHour,
+    bestHistoricalDay: historical.bestHistoricalDay,
+    omzetChangePercent: filterDate === "Semua Waktu" ? null : percentChange(current.totalOmzet, previous.totalOmzet),
+    transactionChangePercent: filterDate === "Semua Waktu" ? null : percentChange(current.totalTransaksi, previous.totalTransaksi),
+    dayHourPattern: historical.dayHourPattern,
+  };
+};
+
+export const buildDailyBrief = (period: PeriodSalesAnalysis) => {
+  const topMenu = period.current.topMenu[0] ? `${period.current.topMenu[0].name}: ${period.current.topMenu[0].qty} porsi` : "-";
+  const currentText = period.current.totalTransaksi > 0
+    ? `${fRp(period.current.totalOmzet)} dari ${period.current.totalTransaksi} transaksi`
+    : `Belum ada transaksi pada ${period.label}`;
+  const compareText = period.previous.totalTransaksi > 0
+    ? `${fRp(period.previous.totalOmzet)} dari ${period.previous.totalTransaksi} transaksi`
+    : `Belum ada data ${period.previousLabel}`;
+  const trendText = period.omzetChangePercent === null
+    ? "Belum ada pembanding sepadan"
+    : `${period.omzetChangePercent}% vs ${period.previousLabel}`;
+  const payment = period.current.totalTransaksi > 0 ? `${period.current.dominantPayment} pada ${period.label}` : "-";
 
   return [
-    { label: "Hari Ini vs Kemarin", value: `${fRp(omzet)} dari ${trx} transaksi. Pembanding: ${yesterdayText}.` },
-    { label: "Tren 7 Hari", value: `${fRp(last7?.totalOmzet || 0)} vs ${fRp(previous7?.totalOmzet || 0)}. Perubahan ${weeklyTrend}.` },
-    { label: "Menu 7 Hari", value: topMenu },
-    { label: "Jam Ramai Historis", value: peakHour },
-    { label: "Pembayaran Dominan", value: dominant },
-    { label: "Aksi Besok", value: peakHour !== "-" ? `Siapkan kasir dan printer sebelum ${peakHour.replace(" historis", "")}.` : "Mulai hari dengan cek kasir, QRIS, dan printer." },
+    { label: "Periode Aktif", value: currentText },
+    { label: `Pembanding`, value: compareText },
+    { label: "Tren Omzet", value: trendText },
+    { label: "Menu Periode Ini", value: topMenu },
+    { label: "Jam Ramai Periode", value: period.bestCurrentHour !== "-" ? period.bestCurrentHour : "-" },
+    { label: "Pembayaran Dominan", value: payment },
   ];
 };
 
-export const buildOperationalChecklist = (salesSummary: Record<string, unknown> | null, history?: HistoricalSalesAnalysis) => {
-  const peakHour = history?.bestHistoricalHour && history.bestHistoricalHour !== "-" ? history.bestHistoricalHour : String(salesSummary?.peakHour || "-");
-  const topMenu = history?.last7Days.topMenu[0]?.name || (Array.isArray(salesSummary?.topMenu) && salesSummary?.topMenu.length > 0 ? String(salesSummary.topMenu[0]).split(":")[0] : "");
-  const qrisDominant = history ? history.last7Days.qrisTotal > history.last7Days.cashTotal : Number(salesSummary?.qrisPercent || 0) > 50;
+export const buildOperationalChecklist = (period: PeriodSalesAnalysis) => {
+  const peakHour = period.bestCurrentHour !== "-" ? period.bestCurrentHour : period.bestHistoricalHour;
+  const topMenu = period.current.topMenu[0]?.name || "";
+  const qrisDominant = period.current.totalTransaksi > 0
+    ? period.current.qrisTotal > period.current.cashTotal
+    : false;
 
   const items = [
     peakHour !== "-" ? `Pastikan printer, kas kecil, dan area kasir siap sebelum ${peakHour}.` : "Cek printer, kas kecil, dan QRIS sebelum mulai shift.",
-    topMenu ? `Tempatkan ${topMenu} sebagai pilihan yang mudah dilihat kasir berdasarkan minat 7 hari.` : "Pastikan daftar menu aktif sudah rapi sebelum jam operasional.",
-    qrisDominant ? "Pastikan QRIS mudah dipindai karena pembayaran digital dominan dalam data historis." : "Siapkan uang pecahan kecil karena pembayaran tunai masih sering dipakai.",
+    topMenu ? `Tempatkan ${topMenu} sebagai pilihan yang mudah dilihat kasir berdasarkan periode aktif.` : "Pastikan daftar menu aktif sudah rapi sebelum jam operasional.",
+    qrisDominant ? "Pastikan QRIS mudah dipindai karena pembayaran digital dominan pada periode aktif." : "Siapkan uang pecahan kecil karena pembayaran tunai masih sering dipakai.",
   ];
 
   return items.map(sanitizeText);
 };
 
-export const buildTimeSalesWatch = (history: HistoricalSalesAnalysis) => {
-  const omzetTrend = history.omzet7DayChangePercent === null ? "belum punya pembanding 7 hari sebelumnya" : `${history.omzet7DayChangePercent}%`;
-  const trxTrend = history.transaction7DayChangePercent === null ? "belum punya pembanding 7 hari sebelumnya" : `${history.transaction7DayChangePercent}%`;
+export const buildTimeSalesWatch = (period: PeriodSalesAnalysis) => {
+  const omzetTrend = period.omzetChangePercent === null ? "belum punya pembanding sepadan" : `${period.omzetChangePercent}%`;
+  const trxTrend = period.transactionChangePercent === null ? "belum punya pembanding sepadan" : `${period.transactionChangePercent}%`;
 
   return [
-    `Omzet 7 hari terakhir ${fRp(history.last7Days.totalOmzet)}, perubahan ${omzetTrend} dibanding 7 hari sebelumnya.`,
-    `Transaksi 7 hari terakhir ${history.last7Days.totalTransaksi}, perubahan ${trxTrend} dibanding 7 hari sebelumnya.`,
-    history.bestHistoricalDay !== "-" ? `Hari paling ramai secara historis adalah ${history.bestHistoricalDay}, terutama sekitar ${history.bestHistoricalHour}.` : "Belum cukup data historis untuk menentukan hari dan jam paling ramai.",
-    ...history.dayHourPattern.slice(0, 2),
+    `${period.label}: omzet ${fRp(period.current.totalOmzet)}, perubahan ${omzetTrend} dibanding ${period.previousLabel}.`,
+    `${period.label}: ${period.current.totalTransaksi} transaksi, perubahan ${trxTrend} dibanding ${period.previousLabel}.`,
+    period.bestCurrentHour !== "-" ? `Jam paling ramai pada ${period.label} adalah ${period.bestCurrentHour}.` : `Belum ada jam ramai pada ${period.label}.`,
+    period.bestHistoricalDay !== "-" ? `Pola historis teramai: ${period.bestHistoricalDay} sekitar ${period.bestHistoricalHour}.` : "Belum cukup data historis untuk menentukan pola ramai.",
   ];
 };
 

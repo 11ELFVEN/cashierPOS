@@ -6,8 +6,8 @@ import { Bot, CalendarCheck, CheckSquare, MessageSquareText, RefreshCw, Send, Sp
 import {
   buildCustomerInterestWatch,
   buildDailyBrief,
-  buildHistoricalSalesAnalysis,
   buildOperationalChecklist,
+  buildPeriodSalesAnalysis,
   buildShiftSummary,
   buildTimeSalesWatch,
   sanitizeText,
@@ -19,6 +19,8 @@ interface AIDashboardToolkitProps {
   salesSummary: Record<string, unknown>;
   allSalesReports: SalesArrayRow[];
   shiftReports: ShiftObjectRow[];
+  filterDate: string;
+  customDate?: string;
 }
 
 const quickQuestions = [
@@ -27,18 +29,18 @@ const quickQuestions = [
   "Metode bayar apa yang paling dominan?",
 ];
 
-export default function AIDashboardToolkit({ salesSummary, allSalesReports, shiftReports }: AIDashboardToolkitProps) {
+export default function AIDashboardToolkit({ salesSummary, allSalesReports, shiftReports, filterDate, customDate }: AIDashboardToolkitProps) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const historicalAnalysis = useMemo(() => buildHistoricalSalesAnalysis(allSalesReports), [allSalesReports]);
-  const dailyBrief = useMemo(() => buildDailyBrief(salesSummary, historicalAnalysis), [salesSummary, historicalAnalysis]);
+  const periodAnalysis = useMemo(() => buildPeriodSalesAnalysis(allSalesReports, filterDate, customDate), [allSalesReports, filterDate, customDate]);
+  const dailyBrief = useMemo(() => buildDailyBrief(periodAnalysis), [periodAnalysis]);
   const interestWatch = useMemo(() => buildCustomerInterestWatch(allSalesReports), [allSalesReports]);
-  const checklist = useMemo(() => buildOperationalChecklist(salesSummary, historicalAnalysis), [salesSummary, historicalAnalysis]);
+  const checklist = useMemo(() => buildOperationalChecklist(periodAnalysis), [periodAnalysis]);
   const shiftSummary = useMemo(() => buildShiftSummary(shiftReports), [shiftReports]);
-  const timeSalesWatch = useMemo(() => buildTimeSalesWatch(historicalAnalysis), [historicalAnalysis]);
+  const timeSalesWatch = useMemo(() => buildTimeSalesWatch(periodAnalysis), [periodAnalysis]);
 
   const askDashboard = async (overrideQuestion?: string) => {
     const safeQuestion = sanitizeText(overrideQuestion || question);
@@ -57,7 +59,7 @@ export default function AIDashboardToolkit({ salesSummary, allSalesReports, shif
           question: safeQuestion,
           context: {
             salesSummary,
-            historicalAnalysis,
+            periodAnalysis,
             timeSalesWatch,
             shiftSummary,
             interestWatch,
@@ -87,7 +89,7 @@ export default function AIDashboardToolkit({ salesSummary, allSalesReports, shif
             <CalendarCheck className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-black text-slate-800">Brief Harian Owner</h3>
+            <h3 className="text-sm font-black text-slate-800">Brief Harian</h3>
             <p className="text-[11px] text-slate-400 font-medium">Ringkasan cepat dari data dashboard yang sedang terbaca</p>
           </div>
         </div>
@@ -163,7 +165,7 @@ export default function AIDashboardToolkit({ salesSummary, allSalesReports, shif
             onKeyDown={(event) => {
               if (event.key === "Enter") askDashboard();
             }}
-            placeholder="Tanya owner insight..."
+            placeholder="Tanya insight dashboard..."
             className="w-full bg-transparent text-xs font-bold text-slate-700 placeholder:text-slate-400 focus:outline-none"
           />
           <button
