@@ -89,6 +89,7 @@ const startOfWeek = (date: Date) => {
 };
 
 const startOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
+const endOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
 
 const addDays = (date: Date, days: number) => {
   const copy = new Date(date);
@@ -310,10 +311,20 @@ const getPeriodRange = (filterDate: string, customDate?: string) => {
   if (filterDate === "Bulan Ini") {
     const currentStart = startOfMonth(now);
     const previousStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const previousEnd = new Date(currentStart.getTime() - 1);
+    const previousMonthEnd = endOfMonth(previousStart);
+    const equivalentDay = Math.min(now.getDate(), previousMonthEnd.getDate());
+    const previousEnd = new Date(
+      previousStart.getFullYear(),
+      previousStart.getMonth(),
+      equivalentDay,
+      now.getHours(),
+      now.getMinutes(),
+      now.getSeconds(),
+      now.getMilliseconds()
+    );
     return {
       label: "Bulan Ini",
-      previousLabel: "Bulan Lalu",
+      previousLabel: `1-${equivalentDay} Bulan Lalu`,
       currentStart,
       currentEnd: now,
       previousStart,
