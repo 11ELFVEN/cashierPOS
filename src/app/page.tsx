@@ -11,9 +11,8 @@ import {
   Loader2, Search, Plus, Minus, Trash2, Receipt,
   Image as ImageIcon, Banknote, CreditCard, Bluetooth,
   ShoppingCart, Clock, DoorOpen, DoorClosed, QrCode,
-  Percent, CheckCircle2, AlertCircle, X, Sparkles
+  Percent, CheckCircle2, AlertCircle, X
 } from "lucide-react";
-import { buildBasketPairing } from "@/lib/aiFeatures";
 
 export default function POSPage() {
   const router = useRouter();
@@ -104,7 +103,6 @@ export default function POSPage() {
   const totalDiskonGlobal = diskonGlobalType === "persen" ? Math.round((afterItem * gv) / 100) : gv;
   const totalBayar = Math.max(0, afterItem - totalDiskonGlobal);
   const cartCount = safeCart.reduce((a, c) => a + Number(c?.qty || 0), 0);
-  const basketPairing = useMemo(() => buildBasketPairing(safeCart, products || []), [safeCart, products]);
 
   const formatRp = (n: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
 
@@ -505,15 +503,6 @@ export default function POSPage() {
         </div>
 
         <div className="p-3 bg-white border-t border-slate-100 space-y-2 shrink-0">
-          {basketPairing && (
-            <div className="bg-blue-50 border border-blue-100 rounded-xl px-3 py-2 flex items-start gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-[9px] font-black text-blue-700 uppercase tracking-wider">Smart Pairing</p>
-                <p className="text-[11px] font-bold text-blue-900 leading-snug">{basketPairing}</p>
-              </div>
-            </div>
-          )}
           {cart.length > 0 && (
             <div className="flex items-center gap-1.5 bg-amber-50 rounded-lg px-2.5 py-1.5 border border-amber-100">
               <Percent className="w-3.5 h-3.5 text-amber-500 shrink-0" />
