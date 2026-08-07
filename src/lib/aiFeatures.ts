@@ -503,30 +503,32 @@ export const buildSalesNarration = (sales: SalesObjectRow[], filterDate: string)
   return `Pada periode ${filterDate}, penjualan menghasilkan ${fRp(metrics.totalOmzet)} dari ${metrics.totalTransaksi} transaksi. Menu paling diminati adalah ${top}, jam paling ramai berada di ${metrics.peakHour}, dan pembayaran dominan adalah ${payment}.`;
 };
 
-export const buildBasketPairing = (cart: ProductLite[], products: ProductLite[]) => {
-  const available = products.filter((product) => product.available !== false);
-  if (cart.length === 0) {
-    const best = available.find((product) => product.bestSeller);
-    return best ? `Mulai dari ${best.name}, lalu pasangkan dengan menu kategori berbeda.` : "";
+export const buildBasketPairing = (cart: ProductLite[] = [], products: ProductLite[] = []) => {
+  const safeProducts = Array.isArray(products) ? products.filter(Boolean) : [];
+  const safeCart = Array.isArray(cart) ? cart.filter(Boolean) : [];
+  const available = safeProducts.filter((product) => product && typeof product === "object" && product.available !== false);
+  if (safeCart.length === 0) {
+    const best = available.find((product) => product?.bestSeller);
+    return best && best.name ? `Mulai dari ${best.name}, lalu pasangkan dengan menu kategori berbeda.` : "";
   }
 
-  const hasFood = cart.some((item) => item.category === "Makanan");
-  const hasDrink = cart.some((item) => item.category === "Minuman");
-  const hasPackage = cart.some((item) => item.isPackage);
+  const hasFood = safeCart.some((item) => String(item?.category || "") === "Makanan");
+  const hasDrink = safeCart.some((item) => String(item?.category || "") === "Minuman");
+  const hasPackage = safeCart.some((item) => Boolean(item?.isPackage));
 
   if (hasFood && !hasDrink) {
-    const drink = available.find((product) => product.category === "Minuman" && !cart.some((item) => item.id === product.id));
-    if (drink) return `${drink.name} cocok ditawarkan sebagai pendamping pesanan ini.`;
+    const drink = available.find((product) => String(product?.category || "") === "Minuman" && !safeCart.some((item) => item?.id === product?.id));
+    if (drink && drink.name) return `${drink.name} cocok ditawarkan sebagai pendamping pesanan ini.`;
   }
 
   if (hasDrink && !hasFood) {
-    const food = available.find((product) => product.category === "Makanan" && !cart.some((item) => item.id === product.id));
-    if (food) return `${food.name} cocok ditawarkan sebagai pelengkap minuman.`;
+    const food = available.find((product) => String(product?.category || "") === "Makanan" && !safeCart.some((item) => item?.id === product?.id));
+    if (food && food.name) return `${food.name} cocok ditawarkan sebagai pelengkap minuman.`;
   }
 
   if (!hasPackage) {
-    const pack = available.find((product) => product.isPackage && !cart.some((item) => item.id === product.id));
-    if (pack) return `Pertimbangkan tawarkan ${pack.name} bila pelanggan ingin pesanan lengkap.`;
+    const pack = available.find((product) => Boolean(product?.isPackage) && !safeCart.some((item) => item?.id === product?.id));
+    if (pack && pack.name) return `Pertimbangkan tawarkan ${pack.name} bila pelanggan ingin pesanan lengkap.`;
   }
 
   return "Pesanan sudah cukup lengkap. Pastikan ulang jumlah item sebelum bayar.";

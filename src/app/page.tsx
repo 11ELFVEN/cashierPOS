@@ -80,26 +80,31 @@ export default function POSPage() {
 
   if (!mounted || !user) return <div className="min-h-screen flex items-center justify-center bg-slate-50"><Loader2 className="w-8 h-8 animate-spin text-[#EF3924]" /></div>;
 
-  const filteredProducts = products.filter(p => {
-    const mc = activeCategory === "Semua" || p.category === activeCategory;
-    const ms = p.name.toLowerCase().includes(searchQuery.toLowerCase());
-    return mc && ms && p.available;
+  const filteredProducts = (products || []).filter(p => {
+    if (!p || typeof p !== "object") return false;
+    const pName = String(p.name || "");
+    const pCat = String(p.category || "");
+    const mc = activeCategory === "Semua" || pCat === activeCategory;
+    const ms = pName.toLowerCase().includes((searchQuery || "").toLowerCase());
+    return mc && ms && p.available !== false;
   });
 
   const getItemDiscount = (item: any) => {
+    if (!item || !item.id) return 0;
     const d = itemDiscounts[item.id];
     if (!d || !d.amount || Number(d.amount) <= 0) return 0;
-    return d.type === "persen" ? Math.round((item.price * item.qty * Number(d.amount)) / 100) : Number(d.amount) * item.qty;
+    return d.type === "persen" ? Math.round((Number(item.price || 0) * Number(item.qty || 0) * Number(d.amount)) / 100) : Number(d.amount) * Number(item.qty || 0);
   };
 
-  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const totalDiskonItem = cart.reduce((s, i) => s + getItemDiscount(i), 0);
+  const safeCart = Array.isArray(cart) ? cart.filter(Boolean) : [];
+  const subtotal = safeCart.reduce((s, i) => s + Number(i?.price || 0) * Number(i?.qty || 0), 0);
+  const totalDiskonItem = safeCart.reduce((s, i) => s + getItemDiscount(i), 0);
   const afterItem = subtotal - totalDiskonItem;
   const gv = Number(diskonGlobal) || 0;
   const totalDiskonGlobal = diskonGlobalType === "persen" ? Math.round((afterItem * gv) / 100) : gv;
   const totalBayar = Math.max(0, afterItem - totalDiskonGlobal);
-  const cartCount = cart.reduce((a, c) => a + c.qty, 0);
-  const basketPairing = useMemo(() => buildBasketPairing(cart, products), [cart, products]);
+  const cartCount = safeCart.reduce((a, c) => a + Number(c?.qty || 0), 0);
+  const basketPairing = useMemo(() => buildBasketPairing(safeCart, products || []), [safeCart, products]);
 
   const formatRp = (n: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
 
